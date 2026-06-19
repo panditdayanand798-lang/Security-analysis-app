@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DAYAONE TERMINAL — Professional Market Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#000000; --panel:#0a0a0a; --panel2:#101010;
+  --amber:#ff9900; --amber-dim:#b36b00; --amber-glow:rgba(255,153,0,.15);
+  --cyan:#00e5ff; --green:#00d964; --red:#ff3344; --blue:#4da6ff;
+  --txt:#e8e2d6; --dim:#7a7468; --grid:#1c1a16; --hl:#1a1402;
+  --yellow:#ffe066; --purple:#c792ea;
+  font-size:13px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font-family:'IBM Plex Mono',monospace;overflow:hidden;height:100vh;display:flex;flex-direction:column}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:#000}
+::-webkit-scrollbar-thumb{background:#332b1a;border-radius:0}
+
+/* ===== TOP BAR ===== */
+#topbar{background:linear-gradient(180deg,#171204,#0a0800);border-bottom:1px solid var(--amber-dim);display:flex;align-items:center;gap:10px;padding:5px 10px;flex-shrink:0}
+#logo{font-family:'Archivo',sans-serif;font-weight:900;font-size:15px;letter-spacing:1px;color:var(--amber);white-space:nowrap}
+#logo span{color:var(--txt);font-weight:500}
+#cmdwrap{flex:1;display:flex;align-items:center;background:#000;border:1px solid var(--amber-dim);padding:0 8px;position:relative}
+#cmdwrap::before{content:'⌨';color:var(--amber);margin-right:6px}
+#cmd{flex:1;background:transparent;border:none;outline:none;color:var(--amber);font-family:inherit;font-size:14px;font-weight:600;padding:6px 0;text-transform:uppercase;letter-spacing:1px}
+#cmd::placeholder{color:#5a4a20;text-transform:none;letter-spacing:0;font-weight:400}
+#gobtn{background:var(--green);color:#000;border:none;font-family:inherit;font-weight:700;padding:6px 14px;cursor:pointer;font-size:12px;letter-spacing:1px}
+#gobtn:hover{background:#33ff88}
+#clock{color:var(--cyan);font-size:12px;white-space:nowrap}
+#mktstatus{font-size:10px;padding:3px 8px;border:1px solid var(--green);color:var(--green);white-space:nowrap}
+#mktstatus.closed{border-color:var(--red);color:var(--red)}
+
+/* ===== FUNCTION KEYS ===== */
+#fkeys{display:flex;background:#0d0b06;border-bottom:1px solid var(--grid);overflow-x:auto;flex-shrink:0}
+.fkey{padding:5px 12px;font-size:11px;color:var(--dim);cursor:pointer;border-right:1px solid var(--grid);white-space:nowrap;transition:all .15s}
+.fkey b{color:var(--yellow);margin-right:5px;font-weight:600}
+.fkey:hover{background:var(--hl);color:var(--txt)}
+.fkey.active{background:var(--hl);color:var(--amber);box-shadow:inset 0 -2px 0 var(--amber)}
+
+/* ===== TICKER TAPE ===== */
+#tape{background:#050505;border-bottom:1px solid var(--grid);overflow:hidden;white-space:nowrap;flex-shrink:0;height:24px;position:relative}
+#tapeinner{display:inline-block;padding:4px 0;animation:scroll 60s linear infinite}
+@keyframes scroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.tk{margin:0 14px;font-size:11px}
+.tk .s{color:var(--cyan);font-weight:600}
+.up{color:var(--green)} .dn{color:var(--red)} .fl{color:var(--dim)}
+
+/* ===== MAIN ===== */
+#main{flex:1;overflow:auto;padding:8px;position:relative}
+.view{display:none;animation:fadein .2s}
+.view.on{display:block}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+
+.vhead{display:flex;align-items:baseline;gap:12px;margin-bottom:8px;border-bottom:1px solid var(--amber-dim);padding-bottom:5px}
+.vhead h2{font-family:'Archivo',sans-serif;font-weight:700;font-size:16px;color:var(--amber);letter-spacing:1px}
+.vhead .sub{color:var(--dim);font-size:11px}
+.vhead .mn{margin-left:auto;color:var(--yellow);font-size:11px;border:1px solid #443a1a;padding:1px 8px}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.panel{background:var(--panel);border:1px solid var(--grid);padding:8px}
+.ptitle{color:var(--amber);font-size:11px;font-weight:600;letter-spacing:1px;margin-bottom:6px;border-bottom:1px solid var(--grid);padding-bottom:4px;display:flex;justify-content:space-between}
+.ptitle .r{color:var(--dim);font-weight:400}
+
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th{color:var(--dim);text-align:right;font-weight:500;padding:3px 6px;border-bottom:1px solid var(--grid);font-size:10px;letter-spacing:.5px}
+th:first-child{text-align:left}
+td{padding:3px 6px;text-align:right;border-bottom:1px solid #0e0d0a}
+td:first-child{text-align:left;color:var(--cyan);font-weight:600;cursor:pointer}
+td:first-child:hover{text-decoration:underline;color:#66f0ff}
+tr:hover{background:var(--hl)}
+.num{font-variant-numeric:tabular-nums}
+
+.bigpx{font-size:34px;font-weight:700;line-height:1}
+.chgbox{font-size:14px;font-weight:600}
+.tag{font-size:9px;padding:1px 6px;border:1px solid var(--grid);color:var(--dim);letter-spacing:1px}
+
+canvas{display:block;width:100%}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:1px;background:var(--grid)}
+.stat{background:var(--panel);padding:6px 8px}
+.stat .l{color:var(--dim);font-size:9.5px;letter-spacing:.5px}
+.stat .v{font-size:13px;font-weight:600;margin-top:2px}
+
+/* heatmap */
+#heatwrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:3px}
+.hcell{padding:10px 8px;cursor:pointer;transition:transform .1s}
+.hcell:hover{transform:scale(1.04);outline:1px solid var(--txt)}
+.hcell .hs{font-weight:700;font-size:12px}
+.hcell .hc{font-size:11px;margin-top:2px}
+
+/* option chain */
+.oc-itm-c{background:rgba(0,217,100,.07)}
+.oc-itm-p{background:rgba(255,51,68,.07)}
+.oc-atm td{background:var(--hl)!important;border-top:1px solid var(--amber-dim);border-bottom:1px solid var(--amber-dim)}
+.strike{color:var(--yellow)!important;font-weight:700;text-align:center!important;cursor:default!important}
+.strike:hover{text-decoration:none!important}
+
+/* news */
+.news-item{padding:7px 4px;border-bottom:1px solid var(--grid);cursor:pointer;display:flex;gap:10px;align-items:baseline}
+.news-item:hover{background:var(--hl)}
+.news-item .t{color:var(--dim);font-size:10px;white-space:nowrap}
+.news-item .src{color:var(--purple);font-size:10px;white-space:nowrap}
+.news-item .h{flex:1;font-size:12px}
+.news-item.flash .h{color:var(--yellow)}
+
+/* screener */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.filters select,.filters input{background:#000;border:1px solid var(--amber-dim);color:var(--amber);font-family:inherit;font-size:11px;padding:4px 8px;outline:none}
+button.act{background:transparent;border:1px solid var(--amber);color:var(--amber);font-family:inherit;font-size:11px;padding:4px 12px;cursor:pointer;letter-spacing:1px}
+button.act:hover{background:var(--amber);color:#000}
+
+/* tabs inside views */
+.subtabs{display:flex;gap:2px;margin-bottom:8px}
+.subtab{padding:4px 14px;font-size:11px;color:var(--dim);cursor:pointer;border:1px solid var(--grid);letter-spacing:.5px}
+.subtab.on{color:var(--amber);border-color:var(--amber-dim);background:var(--hl)}
+
+/* status bar */
+#statusbar{background:#0d0b06;border-top:1px solid var(--amber-dim);display:flex;gap:18px;padding:4px 12px;font-size:10px;color:var(--dim);flex-shrink:0;overflow-x:auto;white-space:nowrap}
+#statusbar b{color:var(--amber)}
+.blink{animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.3}}
+
+.pbar{height:5px;background:#1a1a1a;position:relative;margin-top:3px}
+.pbar>div{height:100%;position:absolute;left:0;top:0}
+
+.help-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
+.help-card{background:var(--panel);border:1px solid var(--grid);padding:10px;cursor:pointer;transition:border-color .15s}
+.help-card:hover{border-color:var(--amber-dim);background:var(--hl)}
+.help-card .m{color:var(--yellow);font-weight:700;font-size:14px;letter-spacing:1px}
+.help-card .d{color:var(--dim);font-size:11px;margin-top:4px;line-height:1.5}
+
+/* ===== ICAI FORMULA LAB ===== */
+.calc-layout{display:grid;grid-template-columns:230px 1fr;gap:8px}
+.calc-side{background:var(--panel);border:1px solid var(--grid);padding:4px;align-self:start}
+.cside{padding:7px 10px;font-size:10.5px;color:var(--dim);cursor:pointer;display:flex;justify-content:space-between;letter-spacing:.5px}
+.cside:hover{background:var(--hl);color:var(--txt)}
+.cside.on{color:var(--amber);background:var(--hl);box-shadow:inset 2px 0 0 var(--amber)}
+.cside span{color:#5a4a20}
+.calc-main{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:8px;align-content:start}
+.formula{color:var(--cyan);font-size:12.5px;padding:6px 8px;background:#031518;border:1px solid #0a3a42;margin-bottom:8px;overflow-x:auto;white-space:nowrap}
+.cinputs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cinputs label{font-size:9.5px;color:var(--dim);display:flex;flex-direction:column;gap:2px;letter-spacing:.5px}
+.cinputs input{background:#000;border:1px solid #332b1a;color:var(--amber);font-family:inherit;font-size:12px;padding:4px 6px;outline:none;width:100%}
+.cinputs input:focus{border-color:var(--amber)}
+.cinputs label.wide{grid-column:1/-1}
+.cres{margin-top:8px;border-top:1px dashed var(--grid);padding-top:6px;font-size:12.5px;color:var(--green);line-height:1.8;font-weight:600}
+.cres .note{color:var(--dim);font-weight:400;font-size:10px;display:block}
+/* correlation matrix */
+.cmx td{text-align:center!important;cursor:default!important;font-weight:600;padding:5px 4px}
+.cmx td:first-child{color:var(--cyan);text-align:left!important}
+.cmx td:hover{text-decoration:none!important}
+/* watchlist */
+.wl-add{display:flex;gap:6px;margin-bottom:8px}
+.wl-add input{background:#000;border:1px solid var(--amber-dim);color:var(--amber);font-family:inherit;font-size:12px;padding:5px 10px;outline:none;text-transform:uppercase;flex:1;max-width:260px}
+.wl-x{color:var(--red);cursor:pointer;font-weight:700}
+.spark{vertical-align:middle}
+
+/* ===== AI / TRADE / BT ===== */
+.chatwrap{display:grid;grid-template-rows:1fr auto;height:calc(100vh - 210px);min-height:380px}
+#chatlog{overflow-y:auto;background:var(--panel);border:1px solid var(--grid);padding:10px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:82%;padding:8px 12px;font-size:12.5px;line-height:1.7;white-space:pre-wrap}
+.msg.u{align-self:flex-end;background:#1a1402;border:1px solid var(--amber-dim);color:var(--amber)}
+.msg.a{align-self:flex-start;background:#06141a;border:1px solid #0a3a42;color:var(--txt)}
+.msg.a b{color:var(--cyan)}
+.msg.sys{align-self:center;color:var(--dim);font-size:10.5px;background:none;border:none}
+.chatin{display:flex;gap:6px;margin-top:8px}
+.chatin input{flex:1;background:#000;border:1px solid var(--amber-dim);color:var(--txt);font-family:inherit;font-size:13px;padding:8px 12px;outline:none}
+.chatin input:focus{border-color:var(--amber)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{font-size:10px;padding:3px 10px;border:1px solid #0a3a42;color:var(--cyan);cursor:pointer}
+.chip:hover{background:#06141a}
+.thinking{color:var(--cyan);font-size:11px}
+.thinking::after{content:'▮';animation:blink .8s infinite}
+/* trade */
+.ticket{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+.ticket label{font-size:9.5px;color:var(--dim);display:flex;flex-direction:column;gap:2px}
+.ticket select,.ticket input{background:#000;border:1px solid #332b1a;color:var(--amber);font-family:inherit;font-size:12px;padding:5px 6px;outline:none;width:100%}
+.btn-buy{background:var(--green);color:#000;border:none;font-family:inherit;font-weight:700;padding:8px;cursor:pointer;letter-spacing:1px;width:100%}
+.btn-sell{background:var(--red);color:#fff;border:none;font-family:inherit;font-weight:700;padding:8px;cursor:pointer;letter-spacing:1px;width:100%}
+.btn-buy:hover,.btn-sell:hover{filter:brightness(1.2)}
+.closebtn{color:var(--red);cursor:pointer;font-size:10px;border:1px solid var(--red);padding:1px 6px}
+/* backtest */
+.bt-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:8px}
+.bt-controls label{font-size:9.5px;color:var(--dim);display:flex;flex-direction:column;gap:2px}
+.bt-controls select{background:#000;border:1px solid var(--amber-dim);color:var(--amber);font-family:inherit;font-size:12px;padding:5px 10px;outline:none}
+
+@media(max-width:900px){
+  .grid2,.grid3{grid-template-columns:1fr}
+  .calc-layout{grid-template-columns:1fr}
+  #logo span{display:none}
+  :root{font-size:12px}
+}
+@media (prefers-reduced-motion: reduce){
+  #tapeinner{animation:none}
+  .blink{animation:none}
+}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div id="logo">DAYAONE<span>//TERMINAL</span></div>
+  <div id="cmdwrap">
+    <input id="cmd" placeholder="Type mnemonic — e.g. RELIANCE GP, OMON, WEI, EQS, TOP — then <GO>" autocomplete="off">
+  </div>
+  <button id="gobtn" onclick="runCmd()">&lt;GO&gt;</button>
+  <div id="mktstatus">● NSE OPEN</div>
+  <div id="clock">--:--:-- IST</div>
+</div>
+
+<div id="fkeys">
+  <div class="fkey" data-v="HELP"><b>F1</b>HELP</div>
+  <div class="fkey active" data-v="WEI"><b>F2</b>WEI · INDICES</div>
+  <div class="fkey" data-v="MOST"><b>F3</b>MOST ACTIVE</div>
+  <div class="fkey" data-v="GP"><b>F4</b>GP · CHART</div>
+  <div class="fkey" data-v="DES"><b>F5</b>DES · PROFILE</div>
+  <div class="fkey" data-v="FA"><b>F6</b>FA · FINANCIALS</div>
+  <div class="fkey" data-v="OMON"><b>F7</b>OMON · OPTIONS</div>
+  <div class="fkey" data-v="FUT"><b>F8</b>FUT · FUTURES</div>
+  <div class="fkey" data-v="EQS"><b>F9</b>EQS · SCREENER</div>
+  <div class="fkey" data-v="HEAT"><b>F10</b>HEATMAP</div>
+  <div class="fkey" data-v="FX"><b>F11</b>FX &amp; CMDTY</div>
+  <div class="fkey" data-v="TOP"><b>F12</b>TOP · NEWS</div>
+  <div class="fkey" data-v="CALC" style="color:var(--cyan)"><b>◈</b>CALC · ICAI FORMULAS</div>
+  <div class="fkey" data-v="PORT"><b>◈</b>PORT</div>
+  <div class="fkey" data-v="ANR"><b>◈</b>ANR</div>
+  <div class="fkey" data-v="RV"><b>◈</b>RV</div>
+  <div class="fkey" data-v="WB"><b>◈</b>WB · BONDS</div>
+  <div class="fkey" data-v="CORR"><b>◈</b>CORR</div>
+  <div class="fkey" data-v="WL"><b>◈</b>WATCHLIST</div>
+  <div class="fkey" data-v="AI" style="color:var(--green)"><b>★</b>AI ANALYST</div>
+  <div class="fkey" data-v="TRADE" style="color:var(--green)"><b>★</b>TRADE SIM</div>
+  <div class="fkey" data-v="BT" style="color:var(--green)"><b>★</b>BACKTEST</div>
+  <div class="fkey" data-v="STRAT" style="color:var(--cyan)"><b>◆</b>STRAT · OPTION BUILDER</div>
+  <div class="fkey" data-v="VAR" style="color:var(--cyan)"><b>◆</b>VAR · RISK LAB</div>
+  <div class="fkey" data-v="SEAS" style="color:var(--cyan)"><b>◆</b>SEAS · BREADTH</div>
+</div>
+
+<div id="tape"><div id="tapeinner"></div></div>
+
+<div id="main">
+  <div class="view on" id="v-WEI"></div>
+  <div class="view" id="v-MOST"></div>
+  <div class="view" id="v-GP"></div>
+  <div class="view" id="v-DES"></div>
+  <div class="view" id="v-FA"></div>
+  <div class="view" id="v-OMON"></div>
+  <div class="view" id="v-FUT"></div>
+  <div class="view" id="v-EQS"></div>
+  <div class="view" id="v-HEAT"></div>
+  <div class="view" id="v-FX"></div>
+  <div class="view" id="v-TOP"></div>
+  <div class="view" id="v-HELP"></div>
+  <div class="view" id="v-CALC"></div>
+  <div class="view" id="v-PORT"></div>
+  <div class="view" id="v-ANR"></div>
+  <div class="view" id="v-RV"></div>
+  <div class="view" id="v-WB"></div>
+  <div class="view" id="v-CORR"></div>
+  <div class="view" id="v-WL"></div>
+  <div class="view" id="v-AI"></div>
+  <div class="view" id="v-TRADE"></div>
+  <div class="view" id="v-BT"></div>
+  <div class="view" id="v-STRAT"></div>
+  <div class="view" id="v-VAR"></div>
+  <div class="view" id="v-SEAS"></div>
+</div>
+
+<div id="statusbar">
+  <span><b>USER</b> DAYANAND.K</span>
+  <span><b>SESSION</b> NSE/BSE LIVE-SIM</span>
+  <span id="sb-nifty"></span>
+  <span id="sb-sensex"></span>
+  <span id="sb-vix"></span>
+  <span id="sb-usdinr"></span>
+  <span class="blink" style="color:var(--green)">● DATA STREAMING</span>
+</div>
+
+<script>
+/* ============================================================
+   DAYAONE TERMINAL — market data engine (simulated live feed)
+   ============================================================ */
+const fmt=(n,d=2)=>n.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtI=n=>n.toLocaleString('en-IN');
+const sgn=(n,d=2)=>(n>=0?'+':'')+fmt(n,d);
+const cls=n=>n>0?'up':n<0?'dn':'fl';
+const arrow=n=>n>0?'▲':n<0?'▼':'◆';
+let rngSeed=42; const srand=()=>{rngSeed=(rngSeed*1103515245+12345)&0x7fffffff;return rngSeed/0x7fffffff};
+
+/* ---------- UNIVERSE ---------- */
+const STOCKS={
+ RELIANCE:{n:'Reliance Industries',sec:'Energy',px:2987.4,pe:27.8,pb:2.4,roe:9.2,div:0.55,mcap:2020000,eps:107.5,d2e:0.41,rev:974864,np:79020,beta:1.05},
+ TCS:{n:'Tata Consultancy Svcs',sec:'IT',px:3856.2,pe:29.1,pb:13.2,roe:46.9,div:1.4,mcap:1395000,eps:132.5,d2e:0.0,rev:245315,np:46099,beta:0.78},
+ HDFCBANK:{n:'HDFC Bank',sec:'Banking',px:1689.5,pe:18.9,pb:2.6,roe:14.5,div:1.1,mcap:1284000,eps:89.4,d2e:0,rev:307582,np:64062,beta:0.92},
+ INFY:{n:'Infosys',sec:'IT',px:1512.7,pe:23.4,pb:7.1,roe:31.8,div:2.3,mcap:628000,eps:64.6,d2e:0.0,rev:158381,np:26248,beta:0.85},
+ ICICIBANK:{n:'ICICI Bank',sec:'Banking',px:1245.8,pe:18.2,pb:3.1,roe:18.0,div:0.8,mcap:875000,eps:68.4,d2e:0,rev:236038,np:44256,beta:1.02},
+ SBIN:{n:'State Bank of India',sec:'Banking',px:842.6,pe:10.8,pb:1.6,roe:17.3,div:1.6,mcap:752000,eps:78.0,d2e:0,rev:466813,np:67085,beta:1.18},
+ BHARTIARTL:{n:'Bharti Airtel',sec:'Telecom',px:1654.3,pe:62.3,pb:9.4,roe:15.1,div:0.5,mcap:992000,eps:26.6,d2e:1.32,rev:149982,np:8558,beta:0.74},
+ ITC:{n:'ITC Ltd',sec:'FMCG',px:438.9,pe:26.7,pb:7.5,roe:28.9,div:3.1,mcap:548000,eps:16.4,d2e:0.0,rev:70919,np:20422,beta:0.62},
+ LT:{n:'Larsen & Toubro',sec:'Infra',px:3612.4,pe:33.2,pb:5.3,roe:16.1,div:0.9,mcap:496000,eps:108.8,d2e:1.12,rev:221113,np:13059,beta:1.15},
+ TATAMOTORS:{n:'Tata Motors',sec:'Auto',px:996.2,pe:8.2,pb:2.9,roe:36.7,div:0.6,mcap:331000,eps:121.5,d2e:0.98,rev:437928,np:31807,beta:1.42},
+ BAJFINANCE:{n:'Bajaj Finance',sec:'NBFC',px:7245.1,pe:31.0,pb:5.8,roe:20.5,div:0.5,mcap:448000,eps:233.7,d2e:3.9,rev:54972,np:14451,beta:1.21},
+ WIPRO:{n:'Wipro',sec:'IT',px:512.8,pe:22.7,pb:3.6,roe:16.0,div:0.2,mcap:268000,eps:22.6,d2e:0.16,rev:89760,np:11045,beta:0.88},
+ ADANIENT:{n:'Adani Enterprises',sec:'Conglomerate',px:2876.5,pe:88.4,pb:8.1,roe:9.6,div:0.05,mcap:328000,eps:32.5,d2e:1.41,rev:96421,np:3335,beta:1.85},
+ MARUTI:{n:'Maruti Suzuki',sec:'Auto',px:12480.6,pe:28.4,pb:4.8,roe:17.1,div:1.0,mcap:392000,eps:439.5,d2e:0.0,rev:141858,np:13209,beta:0.95},
+ SUNPHARMA:{n:'Sun Pharma',sec:'Pharma',px:1789.2,pe:39.5,pb:6.5,roe:16.9,div:0.8,mcap:429000,eps:45.3,d2e:0.04,rev:48497,np:9610,beta:0.71},
+ TITAN:{n:'Titan Company',sec:'Consumer',px:3398.7,pe:86.3,pb:23.4,roe:30.9,div:0.3,mcap:302000,eps:39.4,d2e:0.61,rev:51084,np:3496,beta:0.99},
+ HINDUNILVR:{n:'Hindustan Unilever',sec:'FMCG',px:2456.3,pe:56.4,pb:11.2,roe:20.1,div:1.7,mcap:577000,eps:43.6,d2e:0.0,rev:61896,np:10282,beta:0.55},
+ AXISBANK:{n:'Axis Bank',sec:'Banking',px:1156.4,pe:13.5,pb:2.1,roe:16.9,div:0.1,mcap:358000,eps:85.7,d2e:0,rev:131810,np:26386,beta:1.08},
+ KOTAKBANK:{n:'Kotak Mahindra Bank',sec:'Banking',px:1834.9,pe:19.8,pb:2.9,roe:15.3,div:0.1,mcap:365000,eps:92.7,d2e:0,rev:96354,np:18213,beta:0.89},
+ ASIANPAINT:{n:'Asian Paints',sec:'Consumer',px:2289.6,pe:51.2,pb:12.6,roe:26.3,div:1.4,mcap:220000,eps:44.7,d2e:0.1,rev:35495,np:4257,beta:0.68},
+ ULTRACEMCO:{n:'UltraTech Cement',sec:'Cement',px:11240.5,pe:46.1,pb:5.4,roe:12.4,div:0.6,mcap:324000,eps:243.9,d2e:0.27,rev:70908,np:7004,beta:1.04},
+ ONGC:{n:'Oil & Natural Gas',sec:'Energy',px:268.4,pe:8.4,pb:1.0,roe:13.0,div:4.5,mcap:338000,eps:31.9,d2e:0.42,rev:655963,np:40526,beta:1.22},
+ NTPC:{n:'NTPC Ltd',sec:'Power',px:362.8,pe:16.5,pb:2.1,roe:13.2,div:2.1,mcap:352000,eps:22.0,d2e:1.43,rev:181166,np:21332,beta:0.91},
+ POWERGRID:{n:'Power Grid Corp',sec:'Power',px:312.5,pe:18.7,pb:3.3,roe:18.6,div:3.6,mcap:291000,eps:16.7,d2e:1.51,rev:46913,np:15573,beta:0.77},
+ TATASTEEL:{n:'Tata Steel',sec:'Metals',px:156.8,pe:48.2,pb:2.1,roe:4.6,div:2.3,mcap:196000,eps:3.3,d2e:0.84,rev:229171,np:4154,beta:1.55},
+ JSWSTEEL:{n:'JSW Steel',sec:'Metals',px:945.3,pe:26.4,pb:2.9,roe:11.3,div:0.8,mcap:231000,eps:35.8,d2e:1.06,rev:175006,np:8973,beta:1.31},
+ HCLTECH:{n:'HCL Technologies',sec:'IT',px:1432.6,pe:24.6,pb:5.9,roe:23.5,div:3.4,mcap:389000,eps:58.2,d2e:0.06,rev:117055,np:15710,beta:0.81},
+ DRREDDY:{n:'Dr Reddys Labs',sec:'Pharma',px:1289.4,pe:19.3,pb:3.8,roe:19.7,div:0.6,mcap:107000,eps:66.8,d2e:0.09,rev:28011,np:5578,beta:0.66},
+ ZOMATO:{n:'Eternal (Zomato)',sec:'New-Age Tech',px:248.6,pe:284.1,pb:9.1,roe:1.1,div:0,mcap:219000,eps:0.88,d2e:0.0,rev:13545,np:351,beta:1.62},
+ DLF:{n:'DLF Ltd',sec:'Realty',px:812.7,pe:46.8,pb:4.9,roe:10.6,div:0.6,mcap:201000,eps:17.4,d2e:0.1,rev:6427,np:2733,beta:1.38},
+};
+const INDICES={
+ NIFTY:{n:'NIFTY 50',ex:'NSE',px:24862.4,lot:75},
+ SENSEX:{n:'BSE SENSEX',ex:'BSE',px:81534.6,lot:20},
+ BANKNIFTY:{n:'NIFTY BANK',ex:'NSE',px:53412.8,lot:35},
+ FINNIFTY:{n:'NIFTY FIN SVCS',ex:'NSE',px:23984.2,lot:65},
+ MIDCPNIFTY:{n:'NIFTY MIDCAP SEL',ex:'NSE',px:12648.3,lot:140},
+ NIFTYIT:{n:'NIFTY IT',ex:'NSE',px:38456.1,lot:0},
+ DJI:{n:'DOW JONES',ex:'NYSE',px:43218.7,lot:0},NDX:{n:'NASDAQ 100',ex:'NASDAQ',px:21384.2,lot:0},
+ SPX:{n:'S&P 500',ex:'NYSE',px:6042.3,lot:0},FTSE:{n:'FTSE 100',ex:'LSE',px:8312.5,lot:0},
+ DAX:{n:'DAX 40',ex:'XETRA',px:20184.6,lot:0},N225:{n:'NIKKEI 225',ex:'TSE',px:39245.8,lot:0},
+ HSI:{n:'HANG SENG',ex:'HKEX',px:19876.3,lot:0},SSEC:{n:'SHANGHAI COMP',ex:'SSE',px:3284.5,lot:0},
+ KOSPI:{n:'KOSPI',ex:'KRX',px:2512.7,lot:0},GIFT:{n:'GIFT NIFTY',ex:'NSE-IX',px:24921.5,lot:0},
+};
+const FXC={
+ USDINR:{n:'USD/INR',px:84.62,d:2},EURINR:{n:'EUR/INR',px:91.34,d:2},GBPINR:{n:'GBP/INR',px:108.76,d:2},
+ JPYINR:{n:'JPY/INR ×100',px:56.21,d:2},EURUSD:{n:'EUR/USD',px:1.0794,d:4},GBPUSD:{n:'GBP/USD',px:1.2853,d:4},
+ USDJPY:{n:'USD/JPY',px:150.52,d:2},BTCUSD:{n:'BTC/USD',px:96842,d:0},ETHUSD:{n:'ETH/USD',px:3412,d:0},
+ GOLD:{n:'GOLD (MCX ₹/10g)',px:78640,d:0},SILVER:{n:'SILVER (MCX ₹/kg)',px:94215,d:0},
+ CRUDE:{n:'CRUDE WTI $/bbl',px:71.84,d:2},BRENT:{n:'BRENT $/bbl',px:75.42,d:2},
+ NATGAS:{n:'NAT GAS $/MMBtu',px:3.12,d:3},COPPER:{n:'COPPER (MCX ₹/kg)',px:842.6,d:2},
+};
+let VIX={px:13.84,chg:0,o:13.84};
+
+/* live state */
+const LIVE={};
+function initLive(){
+  const all={...STOCKS,...INDICES,...FXC};
+  for(const k in all){
+    const o=all[k].px;
+    const gap=(srand()-0.45)*0.018*o;
+    LIVE[k]={px:o+gap,open:o+gap*0.4,prev:o,hi:o+gap+srand()*0.004*o,lo:o+gap-srand()*0.004*o,
+      vol:Math.floor(srand()*9e6+1e6),chg:0,chgp:0};
+    LIVE[k].chg=LIVE[k].px-o; LIVE[k].chgp=LIVE[k].chg/o*100;
+  }
+}
+function tick(){
+  for(const k in LIVE){
+    const L=LIVE[k];
+    const vol=(INDICES[k]?0.0004:FXC[k]?0.0003:0.0011);
+    const d=(Math.random()-0.5+(Math.random()-0.5))*vol*L.px;
+    L.px=Math.max(0.01,L.px+d);
+    L.hi=Math.max(L.hi,L.px); L.lo=Math.min(L.lo,L.px);
+    L.vol+=Math.floor(Math.random()*40000);
+    L.chg=L.px-L.prev; L.chgp=L.chg/L.prev*100;
+  }
+  VIX.px=Math.max(8,VIX.px+(Math.random()-0.5)*0.08);
+  VIX.chg=(VIX.px-VIX.o)/VIX.o*100;
+}
+
+/* ---------- history generator (for charts) ---------- */
+const HIST={};
+function genHist(sym,bars=180){
+  if(HIST[sym])return HIST[sym];
+  let seed=0; for(const c of sym)seed+=c.charCodeAt(0); rngSeed=seed*7919;
+  const base=(STOCKS[sym]||INDICES[sym]||FXC[sym]).px;
+  let p=base*(0.78+srand()*0.1); const out=[];
+  const drift=(base/p-1)/bars;
+  for(let i=0;i<bars;i++){
+    const o=p;
+    const r=(srand()-0.48)*0.022+drift;
+    let c=o*(1+r);
+    const h=Math.max(o,c)*(1+srand()*0.008);
+    const l=Math.min(o,c)*(1-srand()*0.008);
+    out.push({o,h,l,c,v:Math.floor(srand()*8e6+2e6)});
+    p=c;
+  }
+  out[bars-1].c=LIVE[sym]?LIVE[sym].px:base;
+  HIST[sym]=out; return out;
+}
+/* indicators */
+const SMA=(d,n)=>d.map((_,i)=>i<n-1?null:d.slice(i-n+1,i+1).reduce((a,b)=>a+b.c,0)/n);
+function EMA(d,n){const k=2/(n+1);let e=d[0].c;return d.map((b,i)=>{e=i?b.c*k+e*(1-k):b.c;return i<n-1?null:e})}
+function RSI(d,n=14){
+  const out=[];let g=0,l=0;
+  for(let i=1;i<d.length;i++){
+    const ch=d[i].c-d[i-1].c;
+    if(i<=n){if(ch>0)g+=ch;else l-=ch;out.push(null);if(i===n){g/=n;l/=n;out[i-1]=100-100/(1+(l?g/l:100))}}
+    else{g=(g*(n-1)+Math.max(ch,0))/n;l=(l*(n-1)+Math.max(-ch,0))/n;out.push(100-100/(1+(l?g/l:100)))}
+  }
+  out.unshift(null);return out;
+}
+function MACD(d){
+  const f=EMA(d,12),s=EMA(d,26);
+  const m=d.map((_,i)=>f[i]!=null&&s[i]!=null?f[i]-s[i]:null);
+  const valid=m.map(x=>x==null?0:x);let e=valid[25]||0;const k=2/10;
+  const sig=m.map((x,i)=>{if(x==null)return null;e=x*k+e*(1-k);return e});
+  return{m,sig};
+}
+
+/* ---------- Black-Scholes (Greeks for OMON) ---------- */
+function nCDF(x){const t=1/(1+0.2316419*Math.abs(x));
+  const d=0.3989423*Math.exp(-x*x/2);
+  let p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));
+  return x>0?1-p:p}
+function nPDF(x){return Math.exp(-x*x/2)/Math.sqrt(2*Math.PI)}
+function bs(S,K,T,r,sig,call){
+  const d1=(Math.log(S/K)+(r+sig*sig/2)*T)/(sig*Math.sqrt(T));
+  const d2=d1-sig*Math.sqrt(T);
+  const px=call? S*nCDF(d1)-K*Math.exp(-r*T)*nCDF(d2) : K*Math.exp(-r*T)*nCDF(-d2)-S*nCDF(-d1);
+  const delta=call?nCDF(d1):nCDF(d1)-1;
+  const gamma=nPDF(d1)/(S*sig*Math.sqrt(T));
+  const theta=(-S*nPDF(d1)*sig/(2*Math.sqrt(T)) - (call?1:-1)*r*K*Math.exp(-r*T)*nCDF(call?d2:-d2))/365;
+  const vega=S*nPDF(d1)*Math.sqrt(T)/100;
+  return{px,delta,gamma,theta,vega};
+}
+
+/* ---------- NEWS ---------- */
+const NEWSPOOL=[
+ ['RBI holds repo at 6.25%, shifts stance to accommodative; bond yields ease 6 bps','Mint',1],
+ ['NIFTY reclaims 24,800 as FIIs turn net buyers for third straight session','ET Markets',1],
+ ['Reliance Jio adds 4.2M subscribers in April; ARPU climbs to ₹208','Business Standard',0],
+ ['TCS bags $1.1B multi-year deal from European insurer for AI-led transformation','Moneycontrol',1],
+ ['SEBI proposes tighter intraday position limits for index derivatives','SEBI Circular',1],
+ ['HDFC Bank Q4 net profit rises 11% YoY; NIM steady at 3.5%','CNBC-TV18',0],
+ ['Crude slips below $72 as OPEC+ signals output hike from July','Reuters',0],
+ ['Rupee strengthens to 84.55/USD on robust portfolio inflows','Bloomberg Quint',0],
+ ['Tata Motors demerger record date set; CV arm listing expected Q3 FY27','Exchange Filing',1],
+ ['IT stocks rally as US Fed minutes hint at September rate cut','ET Now',0],
+ ['Adani Ent raises ₹8,500 cr via QIP; issue oversubscribed 4.2x','Mint',0],
+ ['GIFT Nifty signals positive start; Asian peers mixed in early trade','Moneycontrol',0],
+ ['Gold hits fresh high on MCX as safe-haven demand persists','Commodity Desk',0],
+ ['Zomato enters NIFTY 50; passive inflows of ~$600M expected','NSE Indices',1],
+ ['India GDP growth seen at 6.8% for FY27: RBI Monetary Policy Report','RBI',0],
+ ['Maruti lines up ₹35,000 cr capex for EV ramp-up at Kharkhoda plant','Autocar Pro',0],
+ ['Bank Nifty hits record high; PSU banks lead with SBI up 2.4%','ET Markets',0],
+ ['US 10-yr yield at 4.18%; dollar index softens to 103.2','Reuters',0],
+ ['L&T wins ultra-mega offshore order in Middle East worth ₹15,000 cr+','Exchange Filing',1],
+ ['Pharma in focus: US FDA clears Sun Pharma Halol facility','CNBC Awaaz',0],
+];
+
+/* ============================================================
+   RENDERING
+   ============================================================ */
+let CURSYM='RELIANCE', CURVIEW='WEI', chartType='CANDLE', chartInd={sma:true,ema:false,rsi:true,macd:true,bb:false,pivots:false,fib:false};
+
+function px(k){return LIVE[k]}
+function row(sym,name){
+  const L=px(sym);
+  return `<tr onclick="loadSec('${sym}')">
+    <td>${sym}</td><td style="color:var(--dim);text-align:left">${name||''}</td>
+    <td class="num">${fmt(L.px)}</td>
+    <td class="num ${cls(L.chg)}">${sgn(L.chg)}</td>
+    <td class="num ${cls(L.chg)}">${arrow(L.chg)} ${sgn(L.chgp)}%</td>
+    <td class="num">${fmt(L.hi)}</td><td class="num">${fmt(L.lo)}</td>
+    <td class="num" style="color:var(--dim)">${fmtI(L.vol)}</td></tr>`;
+}
+
+/* ---------- WEI : World Equity Indices ---------- */
+function renderWEI(){
+  const ind=['NIFTY','SENSEX','BANKNIFTY','FINNIFTY','MIDCPNIFTY','NIFTYIT','GIFT'];
+  const glob=['DJI','NDX','SPX','FTSE','DAX','N225','HSI','SSEC','KOSPI'];
+  const t=(keys)=>`<table><tr><th>INDEX</th><th>NAME</th><th>LAST</th><th>CHG</th><th>%CHG</th><th>HIGH</th><th>LOW</th><th>VOLUME</th></tr>
+   ${keys.map(k=>row(k,INDICES[k].n)).join('')}</table>`;
+  const adv=Object.keys(STOCKS).filter(s=>px(s).chg>0).length;
+  const dec=Object.keys(STOCKS).length-adv;
+  document.getElementById('v-WEI').innerHTML=`
+   <div class="vhead"><h2>WORLD EQUITY INDICES</h2><span class="sub">All Exchanges · Real-time SIM</span><span class="mn">WEI &lt;GO&gt;</span></div>
+   <div class="grid2">
+     <div class="panel"><div class="ptitle">🇮🇳 INDIA — NSE / BSE / GIFT<span class="r">IST ${new Date().toLocaleTimeString('en-IN',{hour12:false})}</span></div>${t(ind)}
+       <div style="margin-top:8px;display:flex;gap:18px;font-size:11px">
+        <span>ADV <b class="up">${adv}</b> / DEC <b class="dn">${dec}</b></span>
+        <span>INDIA VIX <b class="${cls(VIX.chg)}">${fmt(VIX.px)} (${sgn(VIX.chg)}%)</b></span>
+        <span>A/D RATIO <b>${fmt(adv/Math.max(dec,1))}</b></span></div>
+       <div class="pbar"><div style="width:${adv/(adv+dec)*100}%;background:var(--green)"></div><div style="left:${adv/(adv+dec)*100}%;right:0;width:auto;background:var(--red)"></div></div>
+     </div>
+     <div class="panel"><div class="ptitle">🌍 GLOBAL MARKETS<span class="r">US · EU · ASIA</span></div>${t(glob)}</div>
+   </div>
+   <div class="grid2" style="margin-top:8px">
+     <div class="panel"><div class="ptitle">TOP GAINERS — NIFTY UNIVERSE</div>${moversTable(true)}</div>
+     <div class="panel"><div class="ptitle">TOP LOSERS — NIFTY UNIVERSE</div>${moversTable(false)}</div>
+   </div>`;
+}
+function moversTable(up){
+  const arr=Object.keys(STOCKS).map(s=>({s,c:px(s).chgp})).sort((a,b)=>up?b.c-a.c:a.c-b.c).slice(0,6);
+  return `<table><tr><th>SYM</th><th>LAST</th><th>%CHG</th><th>VOL</th></tr>${arr.map(o=>{const L=px(o.s);
+   return `<tr onclick="loadSec('${o.s}')"><td>${o.s}</td><td class="num">${fmt(L.px)}</td><td class="num ${cls(o.c)}">${arrow(o.c)} ${sgn(o.c)}%</td><td class="num" style="color:var(--dim)">${fmtI(L.vol)}</td></tr>`}).join('')}</table>`;
+}
+
+/* ---------- MOST ---------- */
+function renderMOST(){
+  const byVol=Object.keys(STOCKS).map(s=>({s,L:px(s)})).sort((a,b)=>b.L.vol-a.L.vol);
+  const byVal=Object.keys(STOCKS).map(s=>({s,L:px(s),v:px(s).vol*px(s).px})).sort((a,b)=>b.v-a.v);
+  document.getElementById('v-MOST').innerHTML=`
+  <div class="vhead"><h2>MOST ACTIVE SECURITIES</h2><span class="sub">By volume &amp; turnover</span><span class="mn">MOST &lt;GO&gt;</span></div>
+  <div class="grid2">
+   <div class="panel"><div class="ptitle">BY VOLUME (SHARES)</div>
+    <table><tr><th>SYM</th><th>LAST</th><th>%CHG</th><th>VOLUME</th></tr>
+    ${byVol.slice(0,14).map(o=>`<tr onclick="loadSec('${o.s}')"><td>${o.s}</td><td class="num">${fmt(o.L.px)}</td><td class="num ${cls(o.L.chgp)}">${sgn(o.L.chgp)}%</td><td class="num">${fmtI(o.L.vol)}</td></tr>`).join('')}</table></div>
+   <div class="panel"><div class="ptitle">BY TURNOVER (₹ CR)</div>
+    <table><tr><th>SYM</th><th>LAST</th><th>%CHG</th><th>TURNOVER</th></tr>
+    ${byVal.slice(0,14).map(o=>`<tr onclick="loadSec('${o.s}')"><td>${o.s}</td><td class="num">${fmt(o.L.px)}</td><td class="num ${cls(o.L.chgp)}">${sgn(o.L.chgp)}%</td><td class="num">${fmt(o.v/1e7,0)}</td></tr>`).join('')}</table></div>
+  </div>`;
+}
+
+/* ---------- GP : chart ---------- */
+function renderGP(){
+  const L=px(CURSYM); const meta=STOCKS[CURSYM]||INDICES[CURSYM]||FXC[CURSYM];
+  document.getElementById('v-GP').innerHTML=`
+  <div class="vhead"><h2>${CURSYM} <span style="color:var(--dim);font-size:12px">${meta.n||''}</span></h2>
+   <span class="sub">${STOCKS[CURSYM]?'NSE EQ':INDICES[CURSYM]?INDICES[CURSYM].ex:'SPOT'}</span><span class="mn">${CURSYM} GP &lt;GO&gt;</span></div>
+  <div style="display:flex;gap:20px;align-items:baseline;margin-bottom:8px;flex-wrap:wrap">
+    <span class="bigpx ${cls(L.chg)}">${fmt(L.px)}</span>
+    <span class="chgbox ${cls(L.chg)}">${arrow(L.chg)} ${sgn(L.chg)} (${sgn(L.chgp)}%)</span>
+    <span style="color:var(--dim);font-size:11px">O ${fmt(L.open)} · H ${fmt(L.hi)} · L ${fmt(L.lo)} · PREV ${fmt(L.prev)} · VOL ${fmtI(L.vol)}</span>
+  </div>
+  <div class="subtabs">
+   <div class="subtab ${chartType==='CANDLE'?'on':''}" onclick="chartType='CANDLE';renderGP()">CANDLE</div>
+   <div class="subtab ${chartType==='LINE'?'on':''}" onclick="chartType='LINE';renderGP()">LINE</div>
+   <div class="subtab ${chartInd.sma?'on':''}" onclick="chartInd.sma=!chartInd.sma;renderGP()">SMA 20/50</div>
+   <div class="subtab ${chartInd.ema?'on':''}" onclick="chartInd.ema=!chartInd.ema;renderGP()">EMA 9</div>
+   <div class="subtab ${chartInd.rsi?'on':''}" onclick="chartInd.rsi=!chartInd.rsi;renderGP()">RSI 14</div>
+   <div class="subtab ${chartInd.macd?'on':''}" onclick="chartInd.macd=!chartInd.macd;renderGP()">MACD</div>
+   <div class="subtab ${chartInd.bb?'on':''}" onclick="chartInd.bb=!chartInd.bb;renderGP()">BBANDS 20,2</div>
+   <div class="subtab ${chartInd.pivots?'on':''}" onclick="chartInd.pivots=!chartInd.pivots;renderGP()">PIVOTS</div>
+   <div class="subtab ${chartInd.fib?'on':''}" onclick="chartInd.fib=!chartInd.fib;renderGP()">FIB</div>
+  </div>
+  <div class="panel"><canvas id="cv-main" height="340"></canvas></div>
+  <div class="grid2" style="margin-top:6px">
+   <div class="panel" id="gp-levels"><div class="ptitle">PIVOT &amp; FIBONACCI LEVELS</div></div>
+   <div class="panel" id="gp-patterns"><div class="ptitle">CANDLESTICK PATTERN SCAN</div></div>
+  </div>
+  ${chartInd.rsi?'<div class="panel" style="margin-top:6px"><div class="ptitle">RSI (14)</div><canvas id="cv-rsi" height="90"></canvas></div>':''}
+  ${chartInd.macd?'<div class="panel" style="margin-top:6px"><div class="ptitle">MACD (12,26,9)</div><canvas id="cv-macd" height="90"></canvas></div>':''}
+  <div class="statgrid" style="margin-top:8px" id="gp-stats"></div>`;
+  drawChart(); drawGPStats(); drawGPLevels(); drawGPPatterns();
+}
+/* Bollinger Bands */
+function BB(d,n=20,k=2){
+  const ma=SMA(d,n);
+  return d.map((_,i)=>{
+    if(i<n-1)return null;
+    const slice=d.slice(i-n+1,i+1).map(b=>b.c);
+    const m=ma[i]; const sd=Math.sqrt(slice.reduce((a,c)=>a+(c-m)**2,0)/n);
+    return{mid:m,up:m+k*sd,lo:m-k*sd};
+  });
+}
+/* classic pivot points from last completed bar */
+function pivotLevels(d){
+  const b=d[d.length-2]||d[d.length-1];
+  const P=(b.h+b.l+b.c)/3;
+  return{P,R1:2*P-b.l,S1:2*P-b.h,R2:P+(b.h-b.l),S2:P-(b.h-b.l),R3:b.h+2*(P-b.l),S3:b.l-2*(b.h-P)};
+}
+/* fibonacci retracement over the visible window swing */
+function fibLevels(d){
+  const hi=Math.max(...d.map(b=>b.h)), lo=Math.min(...d.map(b=>b.l)), rng=hi-lo;
+  const up=d[d.length-1].c>=d[0].c;
+  const ratios=[0,0.236,0.382,0.5,0.618,0.786,1];
+  return ratios.map(r=>({r,v:up?hi-rng*r:lo+rng*r}));
+}
+function drawGPLevels(){
+  const el=document.getElementById('gp-levels'); if(!el)return;
+  const d=genHist(CURSYM); const pv=pivotLevels(d); const fb=fibLevels(d); const last=px(CURSYM).px;
+  const near=(v)=>Math.abs(last-v)/last<0.004?'style="color:var(--yellow);font-weight:700"':'';
+  el.innerHTML=`<div class="ptitle">PIVOT &amp; FIBONACCI LEVELS<span class="r">LTP ${fmt(last)}</span></div>
+   <div class="grid2">
+    <table><tr><th>PIVOT</th><th>LEVEL</th></tr>
+     ${[['R3',pv.R3],['R2',pv.R2],['R1',pv.R1],['P',pv.P],['S1',pv.S1],['S2',pv.S2],['S3',pv.S3]]
+       .map(([k,v])=>`<tr><td style="cursor:default;color:${k==='P'?'var(--yellow)':k[0]==='R'?'var(--red)':'var(--green)'}">${k}</td><td class="num" ${near(v)}>${fmt(v)}</td></tr>`).join('')}</table>
+    <table><tr><th>FIB</th><th>LEVEL</th></tr>
+     ${fb.map(f=>`<tr><td style="cursor:default;color:var(--purple)">${(f.r*100).toFixed(1)}%</td><td class="num" ${near(f.v)}>${fmt(f.v)}</td></tr>`).join('')}</table>
+   </div>
+   <div style="margin-top:6px;font-size:10px;color:var(--dim)">Yellow = LTP level ke paas (≈0.4%). Pivots last bar se, Fib window swing se.</div>`;
+}
+/* candlestick pattern recognition on recent bars */
+function scanPatterns(d){
+  const out=[]; const n=d.length;
+  const body=b=>Math.abs(b.c-b.o), range=b=>b.h-b.l||1e-9;
+  const upper=b=>b.h-Math.max(b.o,b.c), lower=b=>Math.min(b.o,b.c)-b.l;
+  for(let i=Math.max(2,n-30);i<n;i++){
+    const b=d[i],p=d[i-1];
+    const bull=b.c>=b.o, pbull=p.c>=p.o;
+    if(body(b)/range(b)<0.1) out.push([i,'Doji','Indecision — trend pause / reversal watch','fl']);
+    if(lower(b)>2*body(b)&&upper(b)<body(b)&&body(b)/range(b)<0.4) out.push([i,'Hammer','Bullish reversal (long lower wick)','up']);
+    if(upper(b)>2*body(b)&&lower(b)<body(b)&&body(b)/range(b)<0.4) out.push([i,'Shooting Star','Bearish reversal (long upper wick)','dn']);
+    if(bull&&!pbull&&b.c>=p.o&&b.o<=p.c&&body(b)>body(p)) out.push([i,'Bullish Engulfing','Strong bullish reversal','up']);
+    if(!bull&&pbull&&b.o>=p.c&&b.c<=p.o&&body(b)>body(p)) out.push([i,'Bearish Engulfing','Strong bearish reversal','dn']);
+    if(body(b)/range(b)>0.85) out.push([i,bull?'Bullish Marubozu':'Bearish Marubozu',bull?'Strong buying conviction':'Strong selling conviction',bull?'up':'dn']);
+  }
+  return out.slice(-8).reverse();
+}
+function drawGPPatterns(){
+  const el=document.getElementById('gp-patterns'); if(!el)return;
+  const d=genHist(CURSYM); const pats=scanPatterns(d); const n=d.length;
+  el.innerHTML=`<div class="ptitle">CANDLESTICK PATTERN SCAN<span class="r">last 30 bars</span></div>
+   ${pats.length?`<table><tr><th>BAR</th><th style="text-align:left">PATTERN</th><th style="text-align:left">SIGNAL</th></tr>
+    ${pats.map(p=>`<tr><td style="cursor:default;color:var(--dim)">T-${n-1-p[0]}</td><td style="text-align:left;color:var(--cyan);cursor:default">${p[1]}</td><td class="${p[3]}" style="text-align:left;cursor:default">${p[2]}</td></tr>`).join('')}</table>`
+    :'<div style="color:var(--dim);padding:14px;text-align:center;font-size:11px">Recent bars par koi classic pattern detect nahi hua.</div>'}
+   <div style="margin-top:6px;font-size:10px;color:var(--dim)">Heuristic detection on simulated data — confirmation chahiye, standalone signal nahi.</div>`;
+}
+function drawGPStats(){
+  const d=genHist(CURSYM); const closes=d.map(b=>b.c);
+  const rsi=RSI(d); const lastRSI=rsi[rsi.length-1];
+  const s20=SMA(d,20), s50=SMA(d,50);
+  const hi52=Math.max(...d.map(b=>b.h)), lo52=Math.min(...d.map(b=>b.l));
+  const ret=(closes[closes.length-1]/closes[0]-1)*100;
+  const rets=closes.slice(1).map((c,i)=>Math.log(c/closes[i]));
+  const mean=rets.reduce((a,b)=>a+b,0)/rets.length;
+  const vol=Math.sqrt(rets.reduce((a,b)=>a+(b-mean)**2,0)/rets.length)*Math.sqrt(252)*100;
+  const el=document.getElementById('gp-stats'); if(!el)return;
+  const st=(l,v,c)=>`<div class="stat"><div class="l">${l}</div><div class="v ${c||''}">${v}</div></div>`;
+  el.innerHTML=st('52W HIGH',fmt(hi52))+st('52W LOW',fmt(lo52))
+   +st('SMA 20',fmt(s20[s20.length-1]||0))+st('SMA 50',fmt(s50[s50.length-1]||0))
+   +st('RSI 14',fmt(lastRSI||50),lastRSI>70?'dn':lastRSI<30?'up':'')
+   +st('HIST VOL (ANN)',fmt(vol)+'%')+st('180-BAR RETURN',sgn(ret)+'%',cls(ret))
+   +st('SIGNAL',lastRSI>70?'OVERBOUGHT':lastRSI<30?'OVERSOLD':'NEUTRAL',lastRSI>70?'dn':lastRSI<30?'up':'');
+}
+function drawChart(){
+  const cv=document.getElementById('cv-main'); if(!cv)return;
+  const ctx=cv.getContext('2d'); const W=cv.width=cv.offsetWidth*2; const H=cv.height=680; cv.style.height='340px';
+  ctx.scale(1,1); ctx.clearRect(0,0,W,H);
+  const d=genHist(CURSYM); d[d.length-1].c=px(CURSYM).px;
+  const pad=70, n=d.length, bw=(W-pad-10)/n;
+  let hi=Math.max(...d.map(b=>b.h)), lo=Math.min(...d.map(b=>b.l));
+  const Y=v=>20+(hi-v)/(hi-lo)*(H-80);
+  ctx.strokeStyle='#1c1a16'; ctx.lineWidth=1; ctx.font='18px IBM Plex Mono'; ctx.fillStyle='#7a7468';
+  for(let i=0;i<=5;i++){const v=lo+(hi-lo)*i/5, y=Y(v);
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W-pad,y);ctx.stroke();
+    ctx.fillText(fmt(v,v>1000?0:2),W-pad+6,y+6)}
+  if(chartType==='CANDLE'){
+    d.forEach((b,i)=>{const x=10+i*bw;
+      ctx.strokeStyle=b.c>=b.o?'#00d964':'#ff3344'; ctx.fillStyle=ctx.strokeStyle;
+      ctx.beginPath();ctx.moveTo(x+bw/2,Y(b.h));ctx.lineTo(x+bw/2,Y(b.l));ctx.stroke();
+      const t=Y(Math.max(b.o,b.c)),h2=Math.max(2,Math.abs(Y(b.o)-Y(b.c)));
+      ctx.fillRect(x+1,t,Math.max(2,bw-2),h2)});
+  }else{
+    ctx.strokeStyle='#00e5ff';ctx.lineWidth=2.5;ctx.beginPath();
+    d.forEach((b,i)=>{const x=10+i*bw+bw/2;i?ctx.lineTo(x,Y(b.c)):ctx.moveTo(x,Y(b.c))});ctx.stroke();
+    const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(0,229,255,.18)');g.addColorStop(1,'transparent');
+    ctx.lineTo(10+n*bw,H-60);ctx.lineTo(10,H-60);ctx.fillStyle=g;ctx.fill();
+  }
+  const line=(arr,col)=>{ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();let started=false;
+    arr.forEach((v,i)=>{if(v==null)return;const x=10+i*bw+bw/2;started?ctx.lineTo(x,Y(v)):ctx.moveTo(x,Y(v));started=true});ctx.stroke()};
+  if(chartInd.sma){line(SMA(d,20),'#ffe066');line(SMA(d,50),'#c792ea')}
+  if(chartInd.ema){line(EMA(d,9),'#4da6ff')}
+  if(chartInd.bb){const bb=BB(d,20,2);
+    line(bb.map(b=>b?b.up:null),'rgba(0,229,255,.7)');
+    line(bb.map(b=>b?b.mid:null),'rgba(122,116,104,.7)');
+    line(bb.map(b=>b?b.lo:null),'rgba(0,229,255,.7)');}
+  const hline=(v,col,label,dash)=>{ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.setLineDash(dash||[6,4]);
+    ctx.beginPath();ctx.moveTo(0,Y(v));ctx.lineTo(W-pad,Y(v));ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=col;ctx.font='16px IBM Plex Mono';ctx.fillText(label,8,Y(v)-4)};
+  if(chartInd.pivots){const pv=pivotLevels(d);
+    hline(pv.P,'#ffe066','PIVOT '+fmt(pv.P,0));
+    [['R1',pv.R1],['R2',pv.R2]].forEach(([k,v])=>hline(v,'#ff6677',k+' '+fmt(v,0)));
+    [['S1',pv.S1],['S2',pv.S2]].forEach(([k,v])=>hline(v,'#33dd88',k+' '+fmt(v,0)));}
+  if(chartInd.fib){fibLevels(d).forEach(f=>hline(f.v,'rgba(199,146,234,.8)',(f.r*100).toFixed(1)+'% '+fmt(f.v,0),[3,3]));}
+  /* volume */
+  const vmax=Math.max(...d.map(b=>b.v));
+  d.forEach((b,i)=>{const x=10+i*bw;ctx.fillStyle=b.c>=b.o?'rgba(0,217,100,.35)':'rgba(255,51,68,.35)';
+    ctx.fillRect(x+1,H-55+(50-b.v/vmax*50),Math.max(2,bw-2),b.v/vmax*50)});
+  /* sub charts */
+  const sub=(id,fn)=>{const c=document.getElementById(id);if(!c)return;const x=c.getContext('2d');
+    const w=c.width=c.offsetWidth*2,h=c.height=180;c.style.height='90px';fn(x,w,h)};
+  if(chartInd.rsi)sub('cv-rsi',(x,w,h)=>{
+    const r=RSI(d);x.strokeStyle='#1c1a16';
+    [30,50,70].forEach(v=>{const y=h-v/100*h;x.beginPath();x.setLineDash(v===50?[]:[4,4]);x.moveTo(0,y);x.lineTo(w,y);x.stroke()});
+    x.setLineDash([]);x.strokeStyle='#ff9900';x.lineWidth=2;x.beginPath();let s=false;
+    r.forEach((v,i)=>{if(v==null)return;const X=10+i*((w-80)/n);s?x.lineTo(X,h-v/100*h):x.moveTo(X,h-v/100*h);s=true});x.stroke();
+    x.fillStyle='#7a7468';x.font='16px IBM Plex Mono';x.fillText('70',w-30,h*0.3);x.fillText('30',w-30,h*0.7)});
+  if(chartInd.macd)sub('cv-macd',(x,w,h)=>{
+    const{m,sig}=MACD(d);const vals=m.filter(v=>v!=null);
+    const mx=Math.max(...vals.map(Math.abs))||1;const Y2=v=>h/2-v/mx*(h/2-10);
+    x.strokeStyle='#1c1a16';x.beginPath();x.moveTo(0,h/2);x.lineTo(w,h/2);x.stroke();
+    m.forEach((v,i)=>{if(v==null||sig[i]==null)return;const X=10+i*((w-80)/n);const hh=v-sig[i];
+      x.fillStyle=hh>=0?'rgba(0,217,100,.5)':'rgba(255,51,68,.5)';x.fillRect(X,Math.min(h/2,Y2(hh)),3,Math.abs(Y2(hh)-h/2))});
+    const ln=(arr,col)=>{x.strokeStyle=col;x.lineWidth=2;x.beginPath();let s=false;
+      arr.forEach((v,i)=>{if(v==null)return;const X=10+i*((w-80)/n);s?x.lineTo(X,Y2(v)):x.moveTo(X,Y2(v));s=true});x.stroke()};
+    ln(m,'#00e5ff');ln(sig,'#ff9900')});
+}
+
+/* ---------- DES ---------- */
+function renderDES(){
+  const s=STOCKS[CURSYM]?CURSYM:'RELIANCE'; if(!STOCKS[CURSYM])CURSYM=s;
+  const m=STOCKS[s],L=px(s);
+  const peers=Object.keys(STOCKS).filter(k=>STOCKS[k].sec===m.sec&&k!==s).slice(0,5);
+  document.getElementById('v-DES').innerHTML=`
+  <div class="vhead"><h2>${s} — SECURITY DESCRIPTION</h2><span class="sub">${m.n} · ${m.sec}</span><span class="mn">${s} DES &lt;GO&gt;</span></div>
+  <div class="grid2">
+   <div class="panel">
+    <div class="ptitle">SNAPSHOT</div>
+    <div style="display:flex;gap:16px;align-items:baseline;margin-bottom:10px">
+     <span class="bigpx ${cls(L.chg)}">${fmt(L.px)}</span>
+     <span class="chgbox ${cls(L.chg)}">${arrow(L.chg)} ${sgn(L.chgp)}%</span>
+     <span class="tag">NSE EQ</span><span class="tag">${m.sec.toUpperCase()}</span>
+    </div>
+    <div class="statgrid">
+     <div class="stat"><div class="l">MKT CAP (₹ CR)</div><div class="v">${fmtI(m.mcap)}</div></div>
+     <div class="stat"><div class="l">P/E (TTM)</div><div class="v">${fmt(m.pe,1)}x</div></div>
+     <div class="stat"><div class="l">P/B</div><div class="v">${fmt(m.pb,1)}x</div></div>
+     <div class="stat"><div class="l">ROE</div><div class="v">${fmt(m.roe,1)}%</div></div>
+     <div class="stat"><div class="l">EPS (₹)</div><div class="v">${fmt(m.eps,1)}</div></div>
+     <div class="stat"><div class="l">DIV YIELD</div><div class="v">${fmt(m.div,2)}%</div></div>
+     <div class="stat"><div class="l">DEBT/EQUITY</div><div class="v">${fmt(m.d2e,2)}</div></div>
+     <div class="stat"><div class="l">BETA (1Y)</div><div class="v">${fmt(m.beta,2)}</div></div>
+    </div>
+   </div>
+   <div class="panel">
+    <div class="ptitle">VALUATION VERDICT — DAYAONE QUANT</div>
+    ${valuationVerdict(m)}
+    <div class="ptitle" style="margin-top:12px">PEER COMPARISON — ${m.sec.toUpperCase()}</div>
+    <table><tr><th>SYM</th><th>LAST</th><th>P/E</th><th>ROE%</th><th>%CHG</th></tr>
+     <tr style="background:var(--hl)"><td>${s}</td><td class="num">${fmt(L.px)}</td><td class="num">${fmt(m.pe,1)}</td><td class="num">${fmt(m.roe,1)}</td><td class="num ${cls(L.chgp)}">${sgn(L.chgp)}%</td></tr>
+     ${peers.map(k=>{const P=STOCKS[k],PL=px(k);return `<tr onclick="loadSec('${k}')"><td>${k}</td><td class="num">${fmt(PL.px)}</td><td class="num">${fmt(P.pe,1)}</td><td class="num">${fmt(P.roe,1)}</td><td class="num ${cls(PL.chgp)}">${sgn(PL.chgp)}%</td></tr>`}).join('')}
+    </table>
+   </div>
+  </div>`;
+}
+function valuationVerdict(m){
+  let score=0,notes=[];
+  if(m.pe<20){score+=2;notes.push(['P/E '+fmt(m.pe,1)+'x — reasonable vs market','up'])}
+  else if(m.pe>45){score-=2;notes.push(['P/E '+fmt(m.pe,1)+'x — rich valuation','dn'])}
+  else notes.push(['P/E '+fmt(m.pe,1)+'x — fair zone','fl']);
+  if(m.roe>18){score+=2;notes.push(['ROE '+fmt(m.roe,1)+'% — high quality compounder','up'])}
+  else if(m.roe<10){score-=1;notes.push(['ROE '+fmt(m.roe,1)+'% — weak capital efficiency','dn'])}
+  else notes.push(['ROE '+fmt(m.roe,1)+'% — moderate','fl']);
+  if(m.d2e<0.3){score+=1;notes.push(['Low leverage (D/E '+fmt(m.d2e,2)+')','up'])}
+  else if(m.d2e>1.2){score-=1;notes.push(['Elevated leverage (D/E '+fmt(m.d2e,2)+')','dn'])}
+  if(m.div>2){score+=1;notes.push(['Dividend yield '+fmt(m.div,1)+'% — income support','up'])}
+  const v=score>=3?['ATTRACTIVE','up']:score<=-2?['EXPENSIVE / CAUTION','dn']:['HOLD / NEUTRAL','fl'];
+  return `<div style="font-size:15px;font-weight:700;letter-spacing:1px" class="${v[1]}">◈ ${v[0]} <span style="font-size:11px;color:var(--dim);font-weight:400">(quant score ${score>=0?'+':''}${score})</span></div>
+   <div style="margin-top:6px;font-size:11px;line-height:1.8">${notes.map(n=>`<div class="${n[1]}">• ${n[0]}</div>`).join('')}</div>
+   <div style="margin-top:6px;font-size:9.5px;color:var(--dim)">Educational simulation — not investment advice.</div>`;
+}
+
+/* ---------- FA ---------- */
+function renderFA(){
+  const s=STOCKS[CURSYM]?CURSYM:'RELIANCE'; if(!STOCKS[CURSYM])CURSYM=s;
+  const m=STOCKS[s];
+  rngSeed=s.length*317+m.px;
+  const yrs=['FY23','FY24','FY25','FY26E'];
+  const revs=yrs.map((_,i)=>m.rev*(0.82+i*0.07+srand()*0.03));
+  const nps=yrs.map((_,i)=>m.np*(0.78+i*0.09+srand()*0.04));
+  const margins=nps.map((n,i)=>n/revs[i]*100);
+  document.getElementById('v-FA').innerHTML=`
+  <div class="vhead"><h2>${s} — FINANCIAL ANALYSIS</h2><span class="sub">${m.n}</span><span class="mn">${s} FA &lt;GO&gt;</span></div>
+  <div class="grid2">
+   <div class="panel"><div class="ptitle">INCOME TREND (₹ CR)</div>
+    <table><tr><th>YEAR</th><th>REVENUE</th><th>NET PROFIT</th><th>NPM %</th><th>YoY REV</th></tr>
+    ${yrs.map((y,i)=>`<tr><td style="color:var(--yellow)">${y}</td><td class="num">${fmt(revs[i],0)}</td><td class="num">${fmt(nps[i],0)}</td><td class="num">${fmt(margins[i],1)}%</td><td class="num ${i?cls(revs[i]-revs[i-1]):'fl'}">${i?sgn((revs[i]/revs[i-1]-1)*100)+'%':'—'}</td></tr>`).join('')}
+    </table>
+    <div class="ptitle" style="margin-top:10px">REVENUE &amp; PROFIT BARS</div>
+    <canvas id="cv-fa" height="150"></canvas>
+   </div>
+   <div class="panel"><div class="ptitle">RATIOS &amp; FORENSIC FLAGS</div>
+    <div class="statgrid">
+     <div class="stat"><div class="l">P/E</div><div class="v">${fmt(m.pe,1)}x</div></div>
+     <div class="stat"><div class="l">P/B</div><div class="v">${fmt(m.pb,1)}x</div></div>
+     <div class="stat"><div class="l">ROE</div><div class="v ${m.roe>15?'up':''}">${fmt(m.roe,1)}%</div></div>
+     <div class="stat"><div class="l">D/E</div><div class="v ${m.d2e>1.2?'dn':'up'}">${fmt(m.d2e,2)}</div></div>
+     <div class="stat"><div class="l">EARNINGS YIELD</div><div class="v">${fmt(100/m.pe,1)}%</div></div>
+     <div class="stat"><div class="l">PEG (approx)</div><div class="v">${fmt(m.pe/Math.max((nps[2]/nps[0]-1)*50,1),2)}</div></div>
+    </div>
+    <div class="ptitle" style="margin-top:10px">DUPONT DECOMPOSITION</div>
+    <table><tr><th>COMPONENT</th><th>VALUE</th></tr>
+     <tr><td>Net Profit Margin</td><td class="num">${fmt(margins[2],1)}%</td></tr>
+     <tr><td>Asset Turnover (est.)</td><td class="num">${fmt(0.4+srand()*0.6,2)}x</td></tr>
+     <tr><td>Equity Multiplier (est.)</td><td class="num">${fmt(1+m.d2e,2)}x</td></tr>
+     <tr><td style="color:var(--yellow)">⇒ ROE</td><td class="num" style="color:var(--yellow)">${fmt(m.roe,1)}%</td></tr></table>
+    <div style="margin-top:8px;font-size:11px;line-height:1.7">
+      ${m.d2e>1.2?'<div class="dn">⚠ Leverage above comfort zone — monitor interest cover</div>':'<div class="up">✓ Balance sheet leverage healthy</div>'}
+      ${margins[3]>margins[0]?'<div class="up">✓ Margin trajectory expanding over 4 yrs</div>':'<div class="dn">⚠ Margin compression visible</div>'}
+      ${m.pe>50?'<div class="dn">⚠ Valuation pricing in aggressive growth</div>':''}
+    </div>
+   </div>
+  </div>`;
+  const c=document.getElementById('cv-fa'),x=c.getContext('2d');
+  const w=c.width=c.offsetWidth*2,h=c.height=300;c.style.height='150px';
+  const mx=Math.max(...revs);
+  yrs.forEach((y,i)=>{
+    const bx=40+i*(w-80)/4;
+    x.fillStyle='#b36b00';x.fillRect(bx,h-40-revs[i]/mx*(h-80),50,revs[i]/mx*(h-80));
+    x.fillStyle='#00d964';x.fillRect(bx+58,h-40-nps[i]/mx*(h-80),50,nps[i]/mx*(h-80));
+    x.fillStyle='#7a7468';x.font='17px IBM Plex Mono';x.fillText(y,bx+10,h-14)});
+}
+
+/* ---------- OMON : option chain ---------- */
+let omonUL='NIFTY', omonExp=0;
+function renderOMON(){
+  const ul=omonUL, S=px(ul).px, meta=INDICES[ul]||STOCKS[ul];
+  const exps=['26-JUN-2026 (W)','03-JUL-2026 (W)','30-JUL-2026 (M)'];
+  const T=[(16+omonExp*7)/365,(23+omonExp*7)/365,(50)/365][omonExp];
+  const step=ul==='NIFTY'?50:ul==='BANKNIFTY'?100:ul==='SENSEX'?100:Math.round(S*0.01/5)*5||5;
+  const atm=Math.round(S/step)*step;
+  const baseIV=(VIX.px/100)*(ul==='BANKNIFTY'?1.25:1)*(STOCKS[ul]?1.6:1);
+  let rows='',pcrOI=0,pcrV=0,totCOI=0,totPOI=0,maxPain={};
+  for(let i=-7;i<=7;i++){
+    const K=atm+i*step;
+    const skew=1+Math.abs(i)*0.012+(i<0?0.018*Math.abs(i)*0.3:0);
+    const iv=baseIV*skew;
+    const C=bs(S,K,T,0.065,iv,true), P=bs(S,K,T,0.065,iv,false);
+    rngSeed=K+ul.length*999;
+    const coi=Math.floor((1.6e6/(1+Math.abs(i-1)*0.4))*(0.7+srand()*0.6));
+    const poi=Math.floor((1.6e6/(1+Math.abs(i+1)*0.4))*(0.7+srand()*0.6));
+    const cchg=(srand()-0.42)*18, pchg=(srand()-0.42)*18;
+    totCOI+=coi;totPOI+=poi;
+    maxPain[K]=0;
+    const atmRow=K===atm?'oc-atm':'';
+    rows+=`<tr class="${atmRow}">
+     <td class="num ${i<0?'oc-itm-c':''}" style="text-align:right;cursor:default">${fmtI(coi)}</td>
+     <td class="num ${i<0?'oc-itm-c':''} ${cls(cchg)}" style="cursor:default">${sgn(cchg)}%</td>
+     <td class="num ${i<0?'oc-itm-c':''}" style="cursor:default">${fmt(iv*100,1)}</td>
+     <td class="num ${i<0?'oc-itm-c':''}" style="color:var(--blue);cursor:default">${fmt(C.delta,2)}</td>
+     <td class="num ${i<0?'oc-itm-c':''}" style="cursor:default;color:var(--green);font-weight:600">${fmt(C.px)}</td>
+     <td class="strike">${fmtI(K)}</td>
+     <td class="num ${i>0?'oc-itm-p':''}" style="cursor:default;color:var(--red);font-weight:600">${fmt(P.px)}</td>
+     <td class="num ${i>0?'oc-itm-p':''}" style="color:var(--blue);cursor:default">${fmt(P.delta,2)}</td>
+     <td class="num ${i>0?'oc-itm-p':''}" style="cursor:default">${fmt(iv*100,1)}</td>
+     <td class="num ${i>0?'oc-itm-p':''} ${cls(pchg)}" style="cursor:default">${sgn(pchg)}%</td>
+     <td class="num ${i>0?'oc-itm-p':''}" style="cursor:default">${fmtI(poi)}</td></tr>`;
+  }
+  const pcr=totPOI/totCOI;
+  const ulSel=['NIFTY','BANKNIFTY','FINNIFTY','SENSEX','RELIANCE','HDFCBANK','TCS','SBIN','TATAMOTORS']
+    .map(u=>`<div class="subtab ${u===ul?'on':''}" onclick="omonUL='${u}';renderOMON()">${u}</div>`).join('');
+  const aC=bs(S,atm,T,0.065,baseIV,true), aP=bs(S,atm,T,0.065,baseIV,false);
+  document.getElementById('v-OMON').innerHTML=`
+  <div class="vhead"><h2>OPTION MONITOR — ${ul}</h2><span class="sub">Spot ${fmt(S)} · Lot ${meta.lot||'—'} · Black-Scholes Greeks</span><span class="mn">${ul} OMON &lt;GO&gt;</span></div>
+  <div class="subtabs" style="flex-wrap:wrap">${ulSel}</div>
+  <div class="subtabs">${exps.map((e,i)=>`<div class="subtab ${i===omonExp?'on':''}" onclick="omonExp=${i};renderOMON()">${e}</div>`).join('')}</div>
+  <div class="statgrid" style="margin-bottom:8px">
+   <div class="stat"><div class="l">PCR (OI)</div><div class="v ${pcr>1?'up':'dn'}">${fmt(pcr,2)}</div></div>
+   <div class="stat"><div class="l">ATM STRIKE</div><div class="v" style="color:var(--yellow)">${fmtI(atm)}</div></div>
+   <div class="stat"><div class="l">ATM STRADDLE</div><div class="v">₹${fmt(aC.px+aP.px)}</div></div>
+   <div class="stat"><div class="l">ATM IV</div><div class="v">${fmt(baseIV*100,1)}%</div></div>
+   <div class="stat"><div class="l">EXPECTED MOVE</div><div class="v">±${fmt((aC.px+aP.px)/S*100,2)}%</div></div>
+   <div class="stat"><div class="l">ATM THETA (CE)</div><div class="v dn">₹${fmt(aC.theta)}</div></div>
+   <div class="stat"><div class="l">ATM VEGA</div><div class="v">₹${fmt(aC.vega)}</div></div>
+   <div class="stat"><div class="l">SENTIMENT</div><div class="v ${pcr>1.1?'up':pcr<0.8?'dn':'fl'}">${pcr>1.1?'BULLISH':pcr<0.8?'BEARISH':'NEUTRAL'}</div></div>
+  </div>
+  <div class="panel" style="overflow-x:auto">
+   <table style="min-width:920px">
+    <tr><th colspan="5" style="text-align:center;color:var(--green)">CALLS</th><th style="text-align:center;color:var(--yellow)">STRIKE</th><th colspan="5" style="text-align:center;color:var(--red)">PUTS</th></tr>
+    <tr><th>OI</th><th>OI CHG%</th><th>IV%</th><th>DELTA</th><th>LTP</th><th style="text-align:center">↕</th><th>LTP</th><th>DELTA</th><th>IV%</th><th>OI CHG%</th><th>OI</th></tr>
+    ${rows}
+   </table>
+  </div>
+  <div style="margin-top:6px;font-size:10px;color:var(--dim)">Green band = ITM Calls · Red band = ITM Puts · Highlighted row = ATM · Greeks via Black-Scholes (r=6.5%, IV skew modeled). Simulation for education.</div>`;
+}
+
+/* ---------- FUT ---------- */
+function renderFUT(){
+  const syms=['NIFTY','BANKNIFTY','FINNIFTY','RELIANCE','HDFCBANK','TCS','SBIN','TATAMOTORS','INFY','ICICIBANK','LT','ADANIENT'];
+  const exps=[['JUN-26',18],['JUL-26',46],['AUG-26',74]];
+  let rows='';
+  syms.forEach(s=>{
+    const S=px(s).px;
+    exps.forEach(([e,days],i)=>{
+      const r=0.065, T=days/365;
+      const fut=S*Math.exp(r*T)*(1+(Math.random()-0.5)*0.0008);
+      const basis=fut-S, bp=basis/S*100;
+      rngSeed=s.length*131+days;
+      const oi=Math.floor(srand()*4e6+5e5), oic=(srand()-0.45)*12;
+      if(i===0||s==='NIFTY'||s==='BANKNIFTY')
+      rows+=`<tr onclick="loadSec('${s}')"><td>${s}</td><td style="color:var(--yellow);text-align:left">${e}</td>
+       <td class="num">${fmt(S)}</td><td class="num">${fmt(fut)}</td>
+       <td class="num ${cls(basis)}">${sgn(basis)}</td><td class="num ${cls(bp)}">${sgn(bp)}%</td>
+       <td class="num">${fmtI(oi)}</td><td class="num ${cls(oic)}">${sgn(oic)}%</td>
+       <td class="num ${oic>0&&px(s).chgp>0?'up':oic>0&&px(s).chgp<0?'dn':'fl'}">${
+         oic>0&&px(s).chgp>0?'LONG BUILDUP':oic>0&&px(s).chgp<0?'SHORT BUILDUP':oic<0&&px(s).chgp>0?'SHORT COVER':'LONG UNWIND'}</td></tr>`;
+    });
+  });
+  document.getElementById('v-FUT').innerHTML=`
+  <div class="vhead"><h2>FUTURES MONITOR — NSE F&amp;O</h2><span class="sub">Cost-of-carry model · r = 6.5%</span><span class="mn">FUT &lt;GO&gt;</span></div>
+  <div class="panel" style="overflow-x:auto">
+  <table style="min-width:880px"><tr><th>SYMBOL</th><th>EXPIRY</th><th>SPOT</th><th>FUTURE</th><th>BASIS</th><th>BASIS%</th><th>OI</th><th>OI CHG%</th><th>INTERPRETATION</th></tr>${rows}</table></div>
+  <div class="grid2" style="margin-top:8px">
+   <div class="panel"><div class="ptitle">F&amp;O BAN LIST (SIM)</div>
+    <table><tr><th>SYMBOL</th><th>MWPL USED</th><th>STATUS</th></tr>
+    <tr><td>ADANIENT</td><td class="num">96.4%</td><td class="dn" style="text-align:right">⚠ NEAR BAN</td></tr>
+    <tr><td>TATASTEEL</td><td class="num">88.2%</td><td class="fl" style="text-align:right">WATCH</td></tr>
+    <tr><td>DLF</td><td class="num">82.7%</td><td class="fl" style="text-align:right">WATCH</td></tr></table></div>
+   <div class="panel"><div class="ptitle">ROLLOVER SNAPSHOT</div>
+    <table><tr><th>INDEX</th><th>ROLLOVER%</th><th>3M AVG</th><th>SIGNAL</th></tr>
+    <tr><td>NIFTY</td><td class="num">78.4%</td><td class="num">74.1%</td><td class="up" style="text-align:right">ABOVE AVG</td></tr>
+    <tr><td>BANKNIFTY</td><td class="num">71.2%</td><td class="num">73.8%</td><td class="dn" style="text-align:right">BELOW AVG</td></tr></table></div>
+  </div>`;
+}
+
+/* ---------- EQS : screener ---------- */
+function renderEQS(){
+  const v=document.getElementById('v-EQS');
+  if(!v.dataset.init){
+    v.innerHTML=`
+    <div class="vhead"><h2>EQUITY SCREENER</h2><span class="sub">Filter the NSE universe</span><span class="mn">EQS &lt;GO&gt;</span></div>
+    <div class="filters">
+      <select id="f-sec"><option value="">ALL SECTORS</option>${[...new Set(Object.values(STOCKS).map(s=>s.sec))].map(s=>`<option>${s}</option>`).join('')}</select>
+      <select id="f-pe"><option value="">P/E: ANY</option><option value="15">P/E &lt; 15</option><option value="25">P/E &lt; 25</option><option value="40">P/E &lt; 40</option></select>
+      <select id="f-roe"><option value="">ROE: ANY</option><option value="15">ROE &gt; 15%</option><option value="20">ROE &gt; 20%</option><option value="30">ROE &gt; 30%</option></select>
+      <select id="f-de"><option value="">D/E: ANY</option><option value="0.3">D/E &lt; 0.3</option><option value="1">D/E &lt; 1.0</option></select>
+      <select id="f-div"><option value="">DIV: ANY</option><option value="1">YIELD &gt; 1%</option><option value="2">YIELD &gt; 2%</option></select>
+      <button class="act" onclick="runEQS()">RUN SCREEN</button>
+      <button class="act" onclick="presetEQS('value')">★ VALUE</button>
+      <button class="act" onclick="presetEQS('quality')">★ QUALITY</button>
+      <button class="act" onclick="presetEQS('div')">★ DIVIDEND</button>
+    </div>
+    <div class="panel" id="eqs-out"></div>`;
+    v.dataset.init=1;
+  }
+  runEQS();
+}
+function presetEQS(p){
+  const g=id=>document.getElementById(id);
+  g('f-sec').value='';g('f-pe').value='';g('f-roe').value='';g('f-de').value='';g('f-div').value='';
+  if(p==='value'){g('f-pe').value='15'}
+  if(p==='quality'){g('f-roe').value='20';g('f-de').value='1'}
+  if(p==='div'){g('f-div').value='2'}
+  runEQS();
+}
+function runEQS(){
+  const g=id=>document.getElementById(id)?.value;
+  const sec=g('f-sec'),pe=g('f-pe'),roe=g('f-roe'),de=g('f-de'),dv=g('f-div');
+  const hits=Object.keys(STOCKS).filter(s=>{const m=STOCKS[s];
+    return (!sec||m.sec===sec)&&(!pe||m.pe<+pe)&&(!roe||m.roe>+roe)&&(!de||m.d2e<+de)&&(!dv||m.div>+dv)});
+  document.getElementById('eqs-out').innerHTML=`
+   <div class="ptitle">RESULTS<span class="r">${hits.length} / ${Object.keys(STOCKS).length} matched</span></div>
+   ${hits.length?`<table><tr><th>SYM</th><th>NAME</th><th>SECTOR</th><th>LAST</th><th>%CHG</th><th>P/E</th><th>P/B</th><th>ROE%</th><th>D/E</th><th>DIV%</th><th>MCAP ₹CR</th></tr>
+   ${hits.map(s=>{const m=STOCKS[s],L=px(s);return `<tr onclick="loadSec('${s}')"><td>${s}</td><td style="color:var(--dim);text-align:left">${m.n}</td><td style="color:var(--purple);text-align:left">${m.sec}</td><td class="num">${fmt(L.px)}</td><td class="num ${cls(L.chgp)}">${sgn(L.chgp)}%</td><td class="num">${fmt(m.pe,1)}</td><td class="num">${fmt(m.pb,1)}</td><td class="num">${fmt(m.roe,1)}</td><td class="num">${fmt(m.d2e,2)}</td><td class="num">${fmt(m.div,1)}</td><td class="num">${fmtI(m.mcap)}</td></tr>`}).join('')}</table>`
+   :'<div style="color:var(--dim);padding:20px;text-align:center">No securities match these filters. Loosen one filter and run the screen again.</div>'}`;
+}
+
+/* ---------- HEAT ---------- */
+function renderHEAT(){
+  const cells=Object.keys(STOCKS).map(s=>{
+    const c=px(s).chgp;
+    const a=Math.min(Math.abs(c)/1.5,1);
+    const bg=c>=0?`rgba(0,160,70,${0.18+a*0.7})`:`rgba(200,30,45,${0.18+a*0.7})`;
+    return `<div class="hcell" style="background:${bg}" onclick="loadSec('${s}')">
+      <div class="hs">${s}</div><div class="hc ${cls(c)}" style="color:#fff">${sgn(c)}%</div>
+      <div style="font-size:9px;color:rgba(255,255,255,.55)">${STOCKS[s].sec}</div></div>`}).join('');
+  const secs={};
+  Object.keys(STOCKS).forEach(s=>{const m=STOCKS[s];(secs[m.sec]=secs[m.sec]||[]).push(px(s).chgp)});
+  const secRows=Object.entries(secs).map(([k,v])=>[k,v.reduce((a,b)=>a+b,0)/v.length]).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('v-HEAT').innerHTML=`
+  <div class="vhead"><h2>MARKET HEATMAP</h2><span class="sub">Intraday % change · NIFTY universe</span><span class="mn">HEAT &lt;GO&gt;</span></div>
+  <div class="grid2" style="grid-template-columns:2.2fr 1fr">
+   <div class="panel"><div class="ptitle">STOCKS</div><div id="heatwrap">${cells}</div></div>
+   <div class="panel"><div class="ptitle">SECTOR PERFORMANCE</div>
+    <table><tr><th>SECTOR</th><th>AVG %CHG</th></tr>
+    ${secRows.map(([k,v])=>`<tr><td style="cursor:default">${k}</td><td class="num ${cls(v)}">${arrow(v)} ${sgn(v)}%</td></tr>`).join('')}</table></div>
+  </div>`;
+}
+
+/* ---------- FX & CMDTY ---------- */
+function renderFX(){
+  const fx=['USDINR','EURINR','GBPINR','JPYINR','EURUSD','GBPUSD','USDJPY'];
+  const cm=['GOLD','SILVER','CRUDE','BRENT','NATGAS','COPPER'];
+  const cr=['BTCUSD','ETHUSD'];
+  const t=keys=>`<table><tr><th>PAIR</th><th>NAME</th><th>LAST</th><th>CHG</th><th>%CHG</th><th>HIGH</th><th>LOW</th></tr>
+   ${keys.map(k=>{const L=px(k),m=FXC[k];return `<tr onclick="loadSec('${k}')"><td>${k}</td><td style="color:var(--dim);text-align:left">${m.n}</td><td class="num">${fmt(L.px,m.d)}</td><td class="num ${cls(L.chg)}">${sgn(L.chg)}</td><td class="num ${cls(L.chg)}">${arrow(L.chg)} ${sgn(L.chgp)}%</td><td class="num">${fmt(L.hi,m.d)}</td><td class="num">${fmt(L.lo,m.d)}</td></tr>`}).join('')}</table>`;
+  document.getElementById('v-FX').innerHTML=`
+  <div class="vhead"><h2>FX · COMMODITIES · CRYPTO</h2><span class="sub">Forex / MCX / Global</span><span class="mn">FX &lt;GO&gt;</span></div>
+  <div class="grid2">
+   <div class="panel"><div class="ptitle">CURRENCIES</div>${t(fx)}
+    <div class="ptitle" style="margin-top:10px">CRYPTO</div>${t(cr)}</div>
+   <div class="panel"><div class="ptitle">COMMODITIES — MCX &amp; GLOBAL</div>${t(cm)}
+    <div style="margin-top:8px;font-size:11px;line-height:1.8;color:var(--dim)">
+     <div>• USD/INR ↑ → IT/Pharma exporters benefit, OMC/importers hurt</div>
+     <div>• Crude ↓ → positive for paints, aviation, OMC margins</div>
+     <div>• Gold ↑ → risk-off signal; watch India VIX correlation</div></div></div>
+  </div>`;
+}
+
+/* ---------- TOP : news ---------- */
+let newsFeed=[];
+function pushNews(flash){
+  const n=NEWSPOOL[Math.floor(Math.random()*NEWSPOOL.length)];
+  const t=new Date();
+  newsFeed.unshift({h:n[0],src:n[1],imp:n[2],t:t.toLocaleTimeString('en-IN',{hour12:false}),flash});
+  if(newsFeed.length>30)newsFeed.pop();
+}
+function renderTOP(){
+  document.getElementById('v-TOP').innerHTML=`
+  <div class="vhead"><h2>TOP NEWS — LIVE WIRE</h2><span class="sub">Markets · Macro · Corporate</span><span class="mn">TOP &lt;GO&gt;</span></div>
+  <div class="grid2" style="grid-template-columns:1.6fr 1fr">
+   <div class="panel"><div class="ptitle">HEADLINES<span class="r blink" style="color:var(--green)">● LIVE</span></div>
+    ${newsFeed.map(n=>`<div class="news-item ${n.flash?'flash':''}">
+      <span class="t">${n.t}</span><span class="src">[${n.src}]</span>
+      <span class="h">${n.imp?'<b style="color:var(--red)">⚡</b> ':''}${n.h}</span></div>`).join('')}
+   </div>
+   <div class="panel"><div class="ptitle">MACRO DASHBOARD — INDIA</div>
+    <table><tr><th>INDICATOR</th><th>VALUE</th><th>PRIOR</th></tr>
+    <tr><td style="cursor:default">REPO RATE</td><td class="num">6.25%</td><td class="num" style="color:var(--dim)">6.50%</td></tr>
+    <tr><td style="cursor:default">CPI INFLATION</td><td class="num up">4.1%</td><td class="num" style="color:var(--dim)">4.6%</td></tr>
+    <tr><td style="cursor:default">GDP GROWTH FY27E</td><td class="num">6.8%</td><td class="num" style="color:var(--dim)">6.5%</td></tr>
+    <tr><td style="cursor:default">10Y G-SEC YIELD</td><td class="num">6.62%</td><td class="num" style="color:var(--dim)">6.68%</td></tr>
+    <tr><td style="cursor:default">FII FLOW (MTD ₹CR)</td><td class="num up">+18,420</td><td class="num dn">-9,860</td></tr>
+    <tr><td style="cursor:default">DII FLOW (MTD ₹CR)</td><td class="num up">+22,150</td><td class="num up">+31,240</td></tr>
+    <tr><td style="cursor:default">FOREX RESERVES $B</td><td class="num">681.2</td><td class="num" style="color:var(--dim)">676.8</td></tr></table>
+    <div class="ptitle" style="margin-top:10px">EVENT CALENDAR</div>
+    <table><tr><th>DATE</th><th>EVENT</th></tr>
+    <tr><td style="cursor:default;color:var(--yellow)">12-JUN</td><td style="text-align:left">India CPI (May)</td></tr>
+    <tr><td style="cursor:default;color:var(--yellow)">17-JUN</td><td style="text-align:left">US FOMC Decision</td></tr>
+    <tr><td style="cursor:default;color:var(--yellow)">26-JUN</td><td style="text-align:left">NIFTY Monthly Expiry</td></tr></table>
+   </div>
+  </div>`;
+}
+
+/* ---------- HELP ---------- */
+function renderHELP(){
+  const cards=[
+   ['WEI','World Equity Indices — NSE, BSE, GIFT + global exchanges with breadth & VIX'],
+   ['MOST','Most active securities by volume and ₹ turnover'],
+   ['<SYM> GP','Price chart with candles, SMA/EMA, RSI, MACD, volume — e.g. RELIANCE GP'],
+   ['<SYM> DES','Security description, snapshot ratios, quant verdict, peer comps'],
+   ['<SYM> FA','Financial analysis — income trend, DuPont ROE, forensic flags'],
+   ['<SYM> OMON','Option chain with OI, IV skew & Black-Scholes Greeks — e.g. BANKNIFTY OMON'],
+   ['FUT','Futures monitor — basis, cost of carry, OI buildup interpretation, ban list'],
+   ['EQS','Equity screener — filter by sector, P/E, ROE, leverage, dividend'],
+   ['HEAT','Market heatmap + sector performance ladder'],
+   ['FX','Currencies, MCX commodities, crypto'],
+   ['TOP','Live news wire + India macro dashboard + event calendar'],
+   ['CALC','ICAI Formula Lab — 50+ live FM/SFM calculators: TVM, WACC, NPV/IRR, leverage, DDM/Walter/Gordon, bonds & duration, portfolio theory, Black-Scholes, forex parity, mutual funds'],
+   ['PORT','Portfolio tracker — holdings P&L, day P&L, portfolio beta, sector exposure'],
+   ['ANR','Analyst recommendations — buy/hold/sell consensus bars, targets, upside'],
+   ['RV','Relative valuation — premium/discount vs sector median, cheap+quality flags'],
+   ['WB','World bond monitor — sovereign yields, India vs US yield curves, spreads'],
+   ['CORR','Correlation matrix — 180-bar return correlations for diversification'],
+   ['WL','Watchlist — sparkline trends, custom price alerts, add/remove symbols'],
+   ['AI','DayaOne AI Analyst — Claude-powered Hinglish chat with live terminal context'],
+   ['TRADE','Paper trading simulator — order ticket (MKT/LMT), live MTM, F&O margin estimator, charges calculator'],
+   ['BT','Backtest engine — SMA cross, RSI reversion, MACD, breakout strategies vs buy & hold with drawdown, Sharpe, win rate'],
+   ['STRAT','Options strategy builder — multi-leg payoff diagram, breakevens, max profit/loss, net Greeks. Presets: spreads, straddle, strangle, iron condor, butterfly'],
+   ['VAR','Portfolio risk lab — Historical & Parametric VaR, CVaR/Expected Shortfall, Monte Carlo P&L distribution, risk contribution by holding'],
+   ['SEAS','Seasonality & breadth — monthly returns heatmap, advance/decline line, 52W hi-lo breadth, RRG-style sector rotation'],
+   ['HELP','This screen']];
+  document.getElementById('v-HELP').innerHTML=`
+  <div class="vhead"><h2>TERMINAL GUIDE</h2><span class="sub">Type a mnemonic in the command bar, press &lt;GO&gt; (Enter)</span><span class="mn">HELP &lt;GO&gt;</span></div>
+  <div class="help-grid">${cards.map(c=>`<div class="help-card" onclick="execText('${c[0].replace('<SYM> ','RELIANCE ')}')"><div class="m">${c[0]} &lt;GO&gt;</div><div class="d">${c[1]}</div></div>`).join('')}</div>
+  <div class="panel" style="margin-top:10px"><div class="ptitle">PRO TIPS</div>
+   <div style="font-size:11.5px;line-height:2;color:var(--dim)">
+    • Combine: <b style="color:var(--yellow)">TCS FA</b>, <b style="color:var(--yellow)">SBIN OMON</b>, <b style="color:var(--yellow)">TATAMOTORS GP</b> — security + function, Bloomberg-style.<br>
+    • Click any symbol in any table to load it as the active security.<br>
+    • Function keys row (F1–F12 strip) switches screens instantly.<br>
+    • All prices are a live simulation feed for education &amp; demo — not real-time exchange data, not investment advice.</div></div>`;
+}
+
+/* ============================================================
+   ICAI FORMULA LAB — FM & SFM complete formula library
+   ============================================================ */
+const P=(v,d=2)=>isFinite(v)?fmt(v,d):'—';
+function parseCF(s){return String(s).split(/[,\s]+/).map(Number).filter(n=>!isNaN(n))}
+function irrCalc(cfs){
+  const npv=r=>cfs.reduce((a,c,i)=>a+c/Math.pow(1+r,i),0);
+  let lo=-0.95,hi=10;
+  if(npv(lo)*npv(hi)>0)return null;
+  for(let i=0;i<200;i++){const m=(lo+hi)/2;(npv(lo)*npv(m)<=0)?hi=m:lo=m}
+  return (lo+hi)/2;
+}
+function bondPrice(F,cr,y,n){let p=0;const C=F*cr/100;
+  for(let t=1;t<=n;t++)p+=C/Math.pow(1+y/100,t);
+  return p+F/Math.pow(1+y/100,n)}
+function macDur(F,cr,y,n){const C=F*cr/100;let pv=0,wpv=0;
+  for(let t=1;t<=n;t++){const d=C/Math.pow(1+y/100,t);pv+=d;wpv+=t*d}
+  const fr=F/Math.pow(1+y/100,n);pv+=fr;wpv+=n*fr;
+  return{mac:wpv/pv,price:pv}}
+
+const FORMULAS=[
+{cat:'TIME VALUE OF MONEY',items:[
+ {n:'Future Value — Lump Sum',f:'FV = PV × (1 + r)ⁿ',i:[['PV','Present Value ₹',100000],['r','Rate % p.a.',12],['n','Years',5]],
+  c:v=>{const fv=v.PV*Math.pow(1+v.r/100,v.n);return['FV = ₹'+P(fv,0),`Wealth multiple = ${P(fv/v.PV)}x`]}},
+ {n:'Present Value — Lump Sum',f:'PV = FV ÷ (1 + r)ⁿ',i:[['FV','Future Value ₹',500000],['r','Discount Rate %',10],['n','Years',7]],
+  c:v=>['PV = ₹'+P(v.FV/Math.pow(1+v.r/100,v.n),0)]},
+ {n:'Future Value of Annuity',f:'FVA = A × [(1+r)ⁿ − 1] ÷ r',i:[['A','Annual Payment ₹',50000],['r','Rate %',12],['n','Years',10]],
+  c:v=>{const r=v.r/100;return['FVA = ₹'+P(v.A*(Math.pow(1+r,v.n)-1)/r,0),`Total invested = ₹${P(v.A*v.n,0)}`]}},
+ {n:'Present Value of Annuity',f:'PVA = A × [1 − (1+r)⁻ⁿ] ÷ r',i:[['A','Annual Payment ₹',50000],['r','Rate %',10],['n','Years',10]],
+  c:v=>{const r=v.r/100;return['PVA = ₹'+P(v.A*(1-Math.pow(1+r,-v.n))/r,0)]}},
+ {n:'Perpetuity',f:'P = A ÷ r',i:[['A','Annual Cash Flow ₹',12000],['r','Rate %',8]],
+  c:v=>['Value = ₹'+P(v.A/(v.r/100),0)]},
+ {n:'Growing Perpetuity',f:'P = A₁ ÷ (r − g)',i:[['A','Next-Yr Cash Flow ₹',12000],['r','Rate %',10],['g','Growth %',4]],
+  c:v=>v.r<=v.g?['⚠ r must exceed g']:['Value = ₹'+P(v.A/((v.r-v.g)/100),0)]},
+ {n:'Effective Annual Rate',f:'EAR = (1 + r/m)ᵐ − 1',i:[['r','Nominal Rate %',12],['m','Compounding / yr',4]],
+  c:v=>['EAR = '+P((Math.pow(1+v.r/100/v.m,v.m)-1)*100)+'%']},
+ {n:'Rule of 72 — Doubling Time',f:'Years ≈ 72 ÷ r',i:[['r','Rate %',12]],
+  c:v=>['Doubling time ≈ '+P(72/v.r,1)+' yrs',`Exact = ${P(Math.log(2)/Math.log(1+v.r/100),1)} yrs`]},
+]},
+{cat:'COST OF CAPITAL',items:[
+ {n:'Cost of Equity — CAPM',f:'Kₑ = R𝒻 + β(Rₘ − R𝒻)',i:[['rf','Risk-free %',6.6],['b','Beta',1.2],['rm','Mkt Return %',13]],
+  c:v=>['Kₑ = '+P(v.rf+v.b*(v.rm-v.rf))+'%',`Equity risk premium = ${P(v.b*(v.rm-v.rf))}%`]},
+ {n:'Cost of Equity — Dividend Growth',f:'Kₑ = D₁/P₀ + g',i:[['D','Expected Div D₁ ₹',12],['Pz','Price P₀ ₹',300],['g','Growth %',8]],
+  c:v=>['Kₑ = '+P(v.D/v.Pz*100+v.g)+'%']},
+ {n:'Cost of Debt (after tax)',f:'K𝒹 = I(1 − t) ÷ NP',i:[['I','Annual Interest ₹',9000],['t','Tax Rate %',30],['NP','Net Proceeds ₹',98000]],
+  c:v=>['K𝒹 = '+P(v.I*(1-v.t/100)/v.NP*100)+'%']},
+ {n:'Cost of Preference Capital',f:'Kₚ = D ÷ NP',i:[['D','Pref Dividend ₹',11000],['NP','Net Proceeds ₹',97000]],
+  c:v=>['Kₚ = '+P(v.D/v.NP*100)+'%']},
+ {n:'WACC',f:'WACC = wₑKₑ + w𝒹K𝒹(1−t) + wₚKₚ',i:[['E','Equity ₹Cr',600],['Ke','Kₑ %',14],['D','Debt ₹Cr',300],['Kd','K𝒹 (pre-tax) %',9],['t','Tax %',30],['Pp','Pref ₹Cr',100],['Kp','Kₚ %',11]],
+  c:v=>{const T=v.E+v.D+v.Pp;const w=(v.E*v.Ke+v.D*v.Kd*(1-v.t/100)+v.Pp*v.Kp)/T;
+   return['WACC = '+P(w)+'%',`Weights — E:${P(v.E/T*100,0)}% D:${P(v.D/T*100,0)}% P:${P(v.Pp/T*100,0)}%`]}},
+]},
+{cat:'CAPITAL BUDGETING',items:[
+ {n:'Net Present Value (NPV)',f:'NPV = Σ CFₜ/(1+r)ᵗ − C₀',i:[['cf','Cash flows: C₀(−ve), CF₁, CF₂…','-100000, 30000, 35000, 40000, 45000','t'],['r','Discount Rate %',12]],
+  c:v=>{const c=parseCF(v.cf);const npv=c.reduce((a,x,i)=>a+x/Math.pow(1+v.r/100,i),0);
+   return['NPV = ₹'+P(npv,0),npv>0?'✓ ACCEPT — value accretive':'✗ REJECT — destroys value']}},
+ {n:'Internal Rate of Return (IRR)',f:'NPV = 0 at r = IRR',i:[['cf','Cash flows: C₀(−ve), CF₁…','-100000, 30000, 35000, 40000, 45000','t']],
+  c:v=>{const r=irrCalc(parseCF(v.cf));return r==null?['IRR not found — check signs']:['IRR = '+P(r*100)+'%']}},
+ {n:'Profitability Index',f:'PI = PV of Inflows ÷ Initial Outlay',i:[['cf','Cash flows: C₀(−ve), CF₁…','-100000, 30000, 35000, 40000, 45000','t'],['r','Rate %',12]],
+  c:v=>{const c=parseCF(v.cf);const pv=c.slice(1).reduce((a,x,i)=>a+x/Math.pow(1+v.r/100,i+1),0);
+   const pi=pv/Math.abs(c[0]);return['PI = '+P(pi),pi>1?'✓ ACCEPT (PI > 1)':'✗ REJECT (PI < 1)']}},
+ {n:'Payback Period',f:'Years to recover C₀',i:[['cf','Cash flows: C₀(−ve), CF₁…','-100000, 30000, 35000, 40000, 45000','t']],
+  c:v=>{const c=parseCF(v.cf);let cum=c[0],yrs=null;
+   for(let i=1;i<c.length;i++){if(cum+c[i]>=0){yrs=i-1+(-cum)/c[i];break}cum+=c[i]}
+   return yrs==null?['Not recovered within horizon']:['Payback = '+P(yrs)+' yrs']}},
+ {n:'Accounting Rate of Return',f:'ARR = Avg PAT ÷ Avg Investment',i:[['pat','Average Annual PAT ₹',22000],['ci','Initial Investment ₹',100000],['sv','Salvage Value ₹',10000]],
+  c:v=>['ARR = '+P(v.pat/((v.ci+v.sv)/2)*100)+'%']},
+]},
+{cat:'LEVERAGE ANALYSIS',items:[
+ {n:'Operating Leverage (DOL)',f:'DOL = Contribution ÷ EBIT',i:[['s','Sales ₹',1000000],['vc','Variable Cost ₹',600000],['fc','Fixed Cost ₹',250000]],
+  c:v=>{const cont=v.s-v.vc,ebit=cont-v.fc;
+   return['Contribution = ₹'+P(cont,0),'EBIT = ₹'+P(ebit,0),'DOL = '+P(cont/ebit)+'x']}},
+ {n:'Financial Leverage (DFL)',f:'DFL = EBIT ÷ (EBIT − I)',i:[['e','EBIT ₹',150000],['I','Interest ₹',40000]],
+  c:v=>['DFL = '+P(v.e/(v.e-v.I))+'x']},
+ {n:'Combined Leverage (DCL)',f:'DCL = DOL × DFL = Contribution ÷ EBT',i:[['dol','DOL',2.67],['dfl','DFL',1.36]],
+  c:v=>['DCL = '+P(v.dol*v.dfl)+'x','1% Δsales → '+P(v.dol*v.dfl)+'% ΔEPS']},
+ {n:'EBIT–EPS Indifference Point',f:'EBIT* = (N₁I₂ − N₂I₁) ÷ (N₁ − N₂)',i:[['N1','Shares Plan-1',100000],['I1','Interest Plan-1 ₹',0],['N2','Shares Plan-2',60000],['I2','Interest Plan-2 ₹',48000]],
+  c:v=>{if(v.N1===v.N2)return['Plans have equal shares — no indifference point'];
+   const e=(v.N1*v.I2-v.N2*v.I1)/(v.N1-v.N2);return['Indifference EBIT = ₹'+P(e,0),'Above this: leveraged plan wins EPS']}},
+]},
+{cat:'EQUITY VALUATION',items:[
+ {n:'Gordon Growth DDM',f:'P₀ = D₁ ÷ (Kₑ − g)',i:[['D','Next Dividend D₁ ₹',15],['Ke','Kₑ %',13],['g','Growth %',7]],
+  c:v=>v.Ke<=v.g?['⚠ Kₑ must exceed g']:['Fair Value = ₹'+P(v.D/((v.Ke-v.g)/100))]},
+ {n:'Two-Stage DDM',f:'P₀ = Σ PV(D₁..Dₙ) + PV(Terminal)',i:[['D','Current Div D₀ ₹',10],['g1','Stage-1 Growth %',18],['n','Stage-1 Years',5],['g2','Terminal Growth %',6],['Ke','Kₑ %',13]],
+  c:v=>{if(v.Ke<=v.g2)return['⚠ Kₑ must exceed terminal g'];
+   let pv=0,d=v.D;
+   for(let t=1;t<=v.n;t++){d*=(1+v.g1/100);pv+=d/Math.pow(1+v.Ke/100,t)}
+   const tv=d*(1+v.g2/100)/((v.Ke-v.g2)/100)/Math.pow(1+v.Ke/100,v.n);
+   return['PV stage-1 divs = ₹'+P(pv),'PV terminal = ₹'+P(tv),'Fair Value = ₹'+P(pv+tv)]}},
+ {n:"Walter's Model",f:'P = [D + (E−D)(r/Kₑ)] ÷ Kₑ',i:[['E','EPS ₹',20],['D','DPS ₹',8],['r','Return on Retention %',18],['Ke','Kₑ %',12]],
+  c:v=>{const p=(v.D+(v.E-v.D)*(v.r/v.Ke))/(v.Ke/100);
+   return['Price = ₹'+P(p),v.r>v.Ke?'Growth firm: retain more (optimal payout → 0%)':v.r<v.Ke?'Declining firm: pay out more (optimal → 100%)':'Indifferent to payout']}},
+ {n:"Gordon's Retention Model",f:'P = E(1−b) ÷ (Kₑ − br)',i:[['E','EPS ₹',20],['b','Retention Ratio (0-1)',0.6],['r','Return on Retention %',18],['Ke','Kₑ %',14]],
+  c:v=>{const den=v.Ke/100-v.b*v.r/100;return den<=0?['⚠ Kₑ must exceed b×r']:['Price = ₹'+P(v.E*(1-v.b)/den),'Implied growth g = b×r = '+P(v.b*v.r)+'%']}},
+ {n:'Justified P/E',f:'P/E = Payout(1+g) ÷ (Kₑ − g)',i:[['p','Payout Ratio (0-1)',0.4],['g','Growth %',9],['Ke','Kₑ %',13]],
+  c:v=>v.Ke<=v.g?['⚠ Kₑ must exceed g']:['Justified P/E = '+P(v.p*(1+v.g/100)/((v.Ke-v.g)/100),1)+'x']},
+ {n:'Sustainable Growth Rate',f:'g = ROE × b',i:[['roe','ROE %',18],['b','Retention Ratio (0-1)',0.65]],
+  c:v=>['g = '+P(v.roe*v.b)+'%']},
+]},
+{cat:'BOND VALUATION',items:[
+ {n:'Bond Price',f:'P = Σ C/(1+y)ᵗ + F/(1+y)ⁿ',i:[['F','Face Value ₹',1000],['c','Coupon %',8],['y','YTM %',9],['n','Years',10]],
+  c:v=>{const p=bondPrice(v.F,v.c,v.y,v.n);
+   return['Price = ₹'+P(p),p<v.F?'Trading at DISCOUNT (y > c)':p>v.F?'Trading at PREMIUM (y < c)':'At PAR']}},
+ {n:'Current Yield',f:'CY = Annual Coupon ÷ Market Price',i:[['C','Annual Coupon ₹',80],['Pm','Market Price ₹',935]],
+  c:v=>['Current Yield = '+P(v.C/v.Pm*100)+'%']},
+ {n:'YTM (Approximation)',f:'YTM ≈ [C + (F−P)/n] ÷ [(F+P)/2]',i:[['C','Annual Coupon ₹',80],['F','Face Value ₹',1000],['Pm','Price ₹',935],['n','Years to Maturity',8]],
+  c:v=>['YTM ≈ '+P((v.C+(v.F-v.Pm)/v.n)/((v.F+v.Pm)/2)*100)+'%']},
+ {n:'Duration — Macaulay & Modified',f:'MacD = Σt·PV(CFₜ)/P ;  ModD = MacD/(1+y)',i:[['F','Face ₹',1000],['c','Coupon %',8],['y','YTM %',9],['n','Years',10]],
+  c:v=>{const{mac,price}=macDur(v.F,v.c,v.y,v.n);
+   return['Price = ₹'+P(price),'Macaulay D = '+P(mac)+' yrs','Modified D = '+P(mac/(1+v.y/100))+' yrs']}},
+ {n:'Price Change via Duration',f:'ΔP% ≈ −ModD × Δy',i:[['md','Modified Duration',6.8],['dy','Yield Change (bps)',50]],
+  c:v=>{const ch=-v.md*v.dy/100;return['ΔPrice ≈ '+sgn(ch)+'%','₹1,00,000 position → '+sgn(ch*1000)+' ₹']}},
+]},
+{cat:'PORTFOLIO THEORY',items:[
+ {n:'Portfolio Expected Return',f:'E(Rₚ) = Σ wᵢE(Rᵢ)',i:[['w1','Weight A (0-1)',0.6],['r1','Return A %',14],['r2','Return B %',9]],
+  c:v=>['E(Rₚ) = '+P(v.w1*v.r1+(1-v.w1)*v.r2)+'%','Weight B = '+P(1-v.w1)]},
+ {n:'Portfolio Risk — 2 Assets',f:'σₚ = √(w₁²σ₁² + w₂²σ₂² + 2w₁w₂ρσ₁σ₂)',i:[['w1','Weight A (0-1)',0.6],['s1','σ A %',18],['s2','σ B %',12],['rho','Correlation ρ (−1 to 1)',0.3]],
+  c:v=>{const w2=1-v.w1;
+   const va=v.w1**2*v.s1**2+w2**2*v.s2**2+2*v.w1*w2*v.rho*v.s1*v.s2;
+   return['σₚ = '+P(Math.sqrt(va))+'%','Diversification benefit vs weighted avg: '+P(v.w1*v.s1+w2*v.s2-Math.sqrt(va))+'%']}},
+ {n:'Minimum Variance Weights',f:'w₁* = (σ₂² − ρσ₁σ₂) ÷ (σ₁² + σ₂² − 2ρσ₁σ₂)',i:[['s1','σ A %',18],['s2','σ B %',12],['rho','Correlation ρ',0.3]],
+  c:v=>{const w=(v.s2**2-v.rho*v.s1*v.s2)/(v.s1**2+v.s2**2-2*v.rho*v.s1*v.s2);
+   return['w(A)* = '+P(w*100,1)+'%  ·  w(B)* = '+P((1-w)*100,1)+'%']}},
+ {n:'Beta of a Security',f:'β = Cov(Rᵢ,Rₘ) ÷ σₘ² = ρ·σᵢ/σₘ',i:[['rho','Correlation with mkt',0.75],['si','σ stock %',24],['sm','σ market %',15]],
+  c:v=>{const b=v.rho*v.si/v.sm;return['β = '+P(b),b>1?'Aggressive — amplifies market moves':'Defensive — dampens market moves']}},
+ {n:'Sharpe Ratio',f:'S = (Rₚ − R𝒻) ÷ σₚ',i:[['rp','Portfolio Return %',16],['rf','Risk-free %',6.6],['sp','σₚ %',14]],
+  c:v=>['Sharpe = '+P((v.rp-v.rf)/v.sp),'Excess return per unit of total risk']},
+ {n:'Treynor Ratio',f:'T = (Rₚ − R𝒻) ÷ βₚ',i:[['rp','Portfolio Return %',16],['rf','Risk-free %',6.6],['b','Beta',1.1]],
+  c:v=>['Treynor = '+P((v.rp-v.rf)/v.b)]},
+ {n:"Jensen's Alpha",f:'α = Rₚ − [R𝒻 + β(Rₘ − R𝒻)]',i:[['rp','Portfolio Return %',17],['rf','Risk-free %',6.6],['b','Beta',1.1],['rm','Market Return %',13]],
+  c:v=>{const a=v.rp-(v.rf+v.b*(v.rm-v.rf));
+   return['α = '+sgn(a)+'%',a>0?'✓ Outperformed CAPM expectation':'✗ Underperformed CAPM expectation']}},
+]},
+{cat:'DERIVATIVES',items:[
+ {n:'Forward / Futures Price',f:'F = S·e^(rT)',i:[['S','Spot ₹',24800],['r','Risk-free % p.a.',6.5],['d','Days to Expiry',30]],
+  c:v=>{const F=v.S*Math.exp(v.r/100*v.d/365);
+   return['Fair Future = ₹'+P(F),'Basis (cost of carry) = ₹'+P(F-v.S)]}},
+ {n:'Futures with Dividend Yield',f:'F = S·e^((r−q)T)',i:[['S','Spot ₹',24800],['r','Risk-free %',6.5],['q','Dividend Yield %',1.2],['d','Days',30]],
+  c:v=>['Fair Future = ₹'+P(v.S*Math.exp((v.r-v.q)/100*v.d/365))]},
+ {n:'Put–Call Parity',f:'C + K·e^(−rT) = P + S',i:[['C','Call Price ₹',180],['K','Strike ₹',24800],['S','Spot ₹',24850],['r','Rate %',6.5],['d','Days',30]],
+  c:v=>{const fairP=v.C+v.K*Math.exp(-v.r/100*v.d/365)-v.S;
+   return['Implied Put = ₹'+P(fairP),'If market put ≠ this → arbitrage exists']}},
+ {n:'Binomial — Risk-Neutral Pricing',f:'p = (e^(rt) − d) ÷ (u − d)',i:[['S','Spot ₹',100],['u','Up factor',1.2],['dn','Down factor',0.85],['K','Strike ₹',100],['r','Rate %',6.5],['t','Period (yrs)',1]],
+  c:v=>{const a=Math.exp(v.r/100*v.t);const p=(a-v.dn)/(v.u-v.dn);
+   const cu=Math.max(v.S*v.u-v.K,0),cd=Math.max(v.S*v.dn-v.K,0);
+   return['Risk-neutral p = '+P(p,3),'Call = ₹'+P((p*cu+(1-p)*cd)/a)]}},
+ {n:'Black–Scholes — Full Greeks',f:'C = S·N(d₁) − K·e^(−rT)·N(d₂)',i:[['S','Spot ₹',24800],['K','Strike ₹',24800],['d','Days to Expiry',16],['r','Rate %',6.5],['iv','IV %',14]],
+  c:v=>{const T=v.d/365,o=bs(v.S,v.K,T,v.r/100,v.iv/100,true),p2=bs(v.S,v.K,T,v.r/100,v.iv/100,false);
+   return['CALL = ₹'+P(o.px)+'  ·  PUT = ₹'+P(p2.px),
+    'Δ call '+P(o.delta,3)+' · Δ put '+P(p2.delta,3),
+    'Γ '+P(o.gamma,5)+' · Vega ₹'+P(o.vega)+' · θ ₹'+P(o.theta)+'/day']}},
+ {n:'Option Payoff & Breakeven (Long Call)',f:'Payoff = max(Sₜ − K, 0) − Premium',i:[['K','Strike ₹',24800],['pr','Premium Paid ₹',180],['st','Spot at Expiry ₹',25100]],
+  c:v=>{const pay=Math.max(v.st-v.K,0)-v.pr;
+   return['Breakeven = ₹'+P(v.K+v.pr),'P&L at expiry = '+sgn(pay)+' ₹/share']}},
+]},
+{cat:'FOREX (FX MATH)',items:[
+ {n:'Forward Premium / Discount',f:'%p.a. = (F−S)/S × 12/m × 100',i:[['S','Spot',84.62],['F','Forward',85.30],['m','Months',3]],
+  c:v=>{const p=(v.F-v.S)/v.S*12/v.m*100;
+   return[(p>=0?'Premium':'Discount')+' = '+P(Math.abs(p))+'% p.a.']}},
+ {n:'Interest Rate Parity (IRP)',f:'F = S × (1+r𝒹·t) ÷ (1+r𝒻·t)',i:[['S','Spot USD/INR',84.62],['rd','INR Rate %',6.6],['rf2','USD Rate %',4.2],['m','Months',6]],
+  c:v=>{const t=v.m/12;return['Fair Forward = '+P(v.S*(1+v.rd/100*t)/(1+v.rf2/100*t),4)]}},
+ {n:'Purchasing Power Parity (PPP)',f:'E(S₁) = S₀ × (1+inf𝒹)/(1+inf𝒻)',i:[['S','Spot',84.62],['id','Inflation Domestic %',4.1],['inf','Inflation Foreign %',2.5]],
+  c:v=>['Expected Spot (1yr) = '+P(v.S*(1+v.id/100)/(1+v.inf/100),2)]},
+ {n:'Cross Rate',f:'EUR/INR = USD/INR × EUR/USD',i:[['a','USD/INR',84.62],['b','EUR/USD',1.0794]],
+  c:v=>['Cross Rate = '+P(v.a*v.b,4)]},
+]},
+{cat:'MUTUAL FUNDS',items:[
+ {n:'Net Asset Value (NAV)',f:'NAV = (Assets − Liabilities) ÷ Units',i:[['A','Total Assets ₹Cr',1250],['L','Liabilities ₹Cr',45],['U','Units O/S (Cr)',82]],
+  c:v=>['NAV = ₹'+P((v.A-v.L)/v.U)]},
+ {n:'Holding Period Return',f:'HPR = (P₁ − P₀ + D) ÷ P₀',i:[['p0','Buy NAV ₹',42.5],['p1','Sell NAV ₹',51.8],['Dd','Dividends ₹',1.2]],
+  c:v=>['HPR = '+P((v.p1-v.p0+v.Dd)/v.p0*100)+'%']},
+ {n:'Expense Ratio Impact',f:'Net = Gross − Expense Ratio (compounding)',i:[['amt','Investment ₹',500000],['g','Gross Return %',13],['er','Expense Ratio %',1.5],['n','Years',15]],
+  c:v=>{const gross=v.amt*Math.pow(1+v.g/100,v.n);
+   const net=v.amt*Math.pow(1+(v.g-v.er)/100,v.n);
+   return['Gross corpus = ₹'+P(gross,0),'Net corpus = ₹'+P(net,0),'Cost of expenses = ₹'+P(gross-net,0)]}},
+]},
+];
+let calcCat=0;
+function calcCard(ci,j){
+  const it=FORMULAS[ci].items[j],id=ci+'_'+j;
+  return `<div class="panel calc-card"><div class="ptitle">${it.n}</div>
+   <div class="formula">${it.f}</div>
+   <div class="cinputs">${it.i.map(inp=>`<label class="${inp[3]==='t'?'wide':''}">${inp[1]}
+     <input ${inp[3]==='t'?'type="text"':'type="number" step="any"'} value="${inp[2]}" data-k="${inp[0]}" data-f="${id}" oninput="calcEval('${id}')"></label>`).join('')}</div>
+   <div class="cres" id="res-${id}"></div></div>`;
+}
+function calcEval(id){
+  const[ci,j]=id.split('_').map(Number);
+  const it=FORMULAS[ci].items[j],vals={};
+  document.querySelectorAll(`[data-f="${id}"]`).forEach(el=>{vals[el.dataset.k]=el.type==='text'?el.value:(parseFloat(el.value)||0)});
+  let out;try{out=it.c(vals)}catch(e){out=['—']}
+  const el=document.getElementById('res-'+id);
+  if(el)el.innerHTML=out.map(r=>`<div>▸ ${r}</div>`).join('');
+}
+function renderCALC(){
+  const total=FORMULAS.reduce((a,c)=>a+c.items.length,0);
+  document.getElementById('v-CALC').innerHTML=`
+  <div class="vhead"><h2>ICAI FORMULA LAB</h2><span class="sub">FM &amp; SFM — ${total} live calculators · CA Inter / Final syllabus</span><span class="mn">CALC &lt;GO&gt;</span></div>
+  <div class="calc-layout">
+   <div class="calc-side">
+    ${FORMULAS.map((c,i)=>`<div class="cside ${i===calcCat?'on':''}" onclick="calcCat=${i};renderCALC()">${c.cat}<span>${c.items.length}</span></div>`).join('')}
+    <div style="padding:8px 10px;font-size:9px;color:var(--dim);border-top:1px solid var(--grid);margin-top:4px;line-height:1.6">Values edit karo — results live update hote hain. Educational tool, not advice.</div>
+   </div>
+   <div class="calc-main">${FORMULAS[calcCat].items.map((_,j)=>calcCard(calcCat,j)).join('')}</div>
+  </div>`;
+  FORMULAS[calcCat].items.forEach((_,j)=>calcEval(calcCat+'_'+j));
+}
+
+/* ============================================================
+   PORT — portfolio & risk
+   ============================================================ */
+const PORTF=[
+ {s:'RELIANCE',q:50,b:2750},{s:'TCS',q:30,b:3620},{s:'HDFCBANK',q:120,b:1545},
+ {s:'SBIN',q:200,b:762},{s:'TATAMOTORS',q:150,b:884},{s:'INFY',q:80,b:1458},{s:'ITC',q:400,b:404}];
+function renderPORT(){
+  let inv=0,cur=0,day=0;
+  const rows=PORTF.map(p=>{
+    const L=px(p.s),m=STOCKS[p.s];
+    const ci=p.q*p.b, cv=p.q*L.px, pnl=cv-ci, dp=p.q*L.chg;
+    inv+=ci;cur+=cv;day+=dp;
+    return{...p,L,m,ci,cv,pnl,dp};
+  });
+  const beta=rows.reduce((a,r)=>a+r.cv*r.m.beta,0)/cur;
+  const secs={};rows.forEach(r=>secs[r.m.sec]=(secs[r.m.sec]||0)+r.cv);
+  document.getElementById('v-PORT').innerHTML=`
+  <div class="vhead"><h2>PORTFOLIO &amp; RISK</h2><span class="sub">Holdings · P&amp;L · exposure</span><span class="mn">PORT &lt;GO&gt;</span></div>
+  <div class="statgrid" style="margin-bottom:8px">
+   <div class="stat"><div class="l">INVESTED</div><div class="v">₹${fmt(inv,0)}</div></div>
+   <div class="stat"><div class="l">CURRENT VALUE</div><div class="v">₹${fmt(cur,0)}</div></div>
+   <div class="stat"><div class="l">TOTAL P&amp;L</div><div class="v ${cls(cur-inv)}">${sgn(cur-inv)} (${sgn((cur/inv-1)*100)}%)</div></div>
+   <div class="stat"><div class="l">DAY P&amp;L</div><div class="v ${cls(day)}">${sgn(day)}</div></div>
+   <div class="stat"><div class="l">PORTFOLIO BETA</div><div class="v ${beta>1.1?'dn':'up'}">${fmt(beta,2)}</div></div>
+   <div class="stat"><div class="l">HOLDINGS</div><div class="v">${PORTF.length}</div></div>
+  </div>
+  <div class="grid2" style="grid-template-columns:2fr 1fr">
+   <div class="panel"><div class="ptitle">HOLDINGS</div>
+    <table><tr><th>SYM</th><th>QTY</th><th>AVG</th><th>LTP</th><th>INVESTED</th><th>VALUE</th><th>P&amp;L</th><th>P&amp;L%</th><th>DAY</th><th>WT%</th></tr>
+    ${rows.map(r=>`<tr onclick="loadSec('${r.s}')"><td>${r.s}</td><td class="num">${r.q}</td><td class="num">${fmt(r.b)}</td><td class="num">${fmt(r.L.px)}</td><td class="num">${fmt(r.ci,0)}</td><td class="num">${fmt(r.cv,0)}</td><td class="num ${cls(r.pnl)}">${sgn(r.pnl)}</td><td class="num ${cls(r.pnl)}">${sgn(r.pnl/r.ci*100)}%</td><td class="num ${cls(r.dp)}">${sgn(r.dp)}</td><td class="num">${fmt(r.cv/cur*100,1)}</td></tr>`).join('')}
+    </table></div>
+   <div class="panel"><div class="ptitle">SECTOR EXPOSURE</div>
+    ${Object.entries(secs).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
+     <div style="font-size:10.5px;margin-top:7px;display:flex;justify-content:space-between"><span>${k}</span><span>${fmt(v/cur*100,1)}%</span></div>
+     <div class="pbar"><div style="width:${v/cur*100}%;background:var(--amber)"></div></div>`).join('')}
+    <div class="ptitle" style="margin-top:14px">RISK NOTES</div>
+    <div style="font-size:11px;line-height:1.8;color:var(--dim)">
+     ${beta>1.1?'<div class="dn">⚠ β > 1.1 — portfolio NIFTY se zyada volatile hai</div>':'<div class="up">✓ β controlled — market-level risk</div>'}
+     ${Math.max(...Object.values(secs))/cur>0.35?'<div class="dn">⚠ Single-sector concentration > 35%</div>':'<div class="up">✓ Sector diversification healthy</div>'}
+    </div></div>
+  </div>`;
+}
+
+/* ============================================================
+   ANR — analyst recommendations
+   ============================================================ */
+function renderANR(){
+  const rows=Object.keys(STOCKS).map(s=>{
+    const m=STOCKS[s],L=px(s);
+    rngSeed=s.charCodeAt(0)*s.length*77;
+    const total=10+Math.floor(srand()*25);
+    const q=Math.min(1,Math.max(0,(m.roe/30)*0.5+(25/Math.max(m.pe,5))*0.3+srand()*0.35));
+    const buy=Math.round(total*q*0.8), sell=Math.round(total*(1-q)*0.4), hold=total-buy-sell;
+    const tp=L.prev*(0.95+q*0.22);
+    return{s,m,L,total,buy,hold,sell,tp,up:(tp/L.px-1)*100};
+  }).sort((a,b)=>b.up-a.up);
+  document.getElementById('v-ANR').innerHTML=`
+  <div class="vhead"><h2>ANALYST RECOMMENDATIONS</h2><span class="sub">Consensus · target price · upside (sim)</span><span class="mn">ANR &lt;GO&gt;</span></div>
+  <div class="panel" style="overflow-x:auto">
+  <table style="min-width:860px"><tr><th>SYM</th><th>NAME</th><th>ANALYSTS</th><th>BUY</th><th>HOLD</th><th>SELL</th><th style="text-align:left;padding-left:14px">CONSENSUS</th><th>LTP</th><th>TARGET</th><th>UPSIDE</th></tr>
+  ${rows.map(r=>{
+    const w=120;
+    const bar=`<div style="display:inline-flex;width:${w}px;height:9px;vertical-align:middle">
+      <div style="width:${r.buy/r.total*w}px;background:var(--green)"></div>
+      <div style="width:${r.hold/r.total*w}px;background:#aa8800"></div>
+      <div style="width:${r.sell/r.total*w}px;background:var(--red)"></div></div>`;
+    const cons=r.buy/r.total>0.6?['BUY','up']:r.sell/r.total>0.35?['SELL','dn']:['HOLD','fl'];
+    return`<tr onclick="loadSec('${r.s}')"><td>${r.s}</td><td style="color:var(--dim);text-align:left">${r.m.n}</td>
+     <td class="num">${r.total}</td><td class="num up">${r.buy}</td><td class="num" style="color:#aa8800">${r.hold}</td><td class="num dn">${r.sell}</td>
+     <td style="text-align:left;padding-left:14px;cursor:default">${bar} <b class="${cons[1]}" style="margin-left:6px">${cons[0]}</b></td>
+     <td class="num">${fmt(r.L.px)}</td><td class="num" style="color:var(--yellow)">${fmt(r.tp)}</td>
+     <td class="num ${cls(r.up)}">${sgn(r.up)}%</td></tr>`}).join('')}
+  </table></div>
+  <div style="margin-top:6px;font-size:10px;color:var(--dim)">Simulated consensus model (quality + valuation heuristic) — demo only.</div>`;
+}
+
+/* ============================================================
+   RV — relative valuation
+   ============================================================ */
+let rvSec=null;
+function renderRV(){
+  const secList=[...new Set(Object.values(STOCKS).map(s=>s.sec))];
+  if(!rvSec)rvSec=STOCKS[CURSYM]?STOCKS[CURSYM].sec:'Banking';
+  const members=Object.keys(STOCKS).filter(s=>STOCKS[s].sec===rvSec);
+  const med=arr=>{const a=[...arr].sort((x,y)=>x-y);return a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2};
+  const mpe=med(members.map(s=>STOCKS[s].pe)),mpb=med(members.map(s=>STOCKS[s].pb)),mroe=med(members.map(s=>STOCKS[s].roe));
+  document.getElementById('v-RV').innerHTML=`
+  <div class="vhead"><h2>RELATIVE VALUATION — ${rvSec.toUpperCase()}</h2><span class="sub">Premium / discount vs sector median</span><span class="mn">RV &lt;GO&gt;</span></div>
+  <div class="subtabs" style="flex-wrap:wrap">${secList.map(s=>`<div class="subtab ${s===rvSec?'on':''}" onclick="rvSec='${s}';renderRV()">${s}</div>`).join('')}</div>
+  <div class="panel">
+  <table><tr><th>SYM</th><th>LAST</th><th>P/E</th><th>vs MEDIAN</th><th>P/B</th><th>ROE%</th><th>DIV%</th><th>EARN YIELD</th><th>VERDICT</th></tr>
+  ${members.map(s=>{const m=STOCKS[s],L=px(s);const prem=(m.pe/mpe-1)*100;
+    const v=prem<-15&&m.roe>=mroe?['CHEAP + QUALITY','up']:prem>25?['RICH','dn']:['FAIR','fl'];
+    return`<tr onclick="loadSec('${s}')"><td>${s}</td><td class="num">${fmt(L.px)}</td>
+     <td class="num">${fmt(m.pe,1)}</td><td class="num ${prem>0?'dn':'up'}">${sgn(prem,1)}%</td>
+     <td class="num">${fmt(m.pb,1)}</td><td class="num ${m.roe>mroe?'up':''}">${fmt(m.roe,1)}</td>
+     <td class="num">${fmt(m.div,1)}</td><td class="num">${fmt(100/m.pe,1)}%</td>
+     <td class="${v[1]}" style="text-align:right;font-weight:700">${v[0]}</td></tr>`}).join('')}
+  <tr style="border-top:1px solid var(--amber-dim)"><td style="color:var(--yellow);cursor:default">MEDIAN</td><td></td><td class="num" style="color:var(--yellow)">${fmt(mpe,1)}</td><td></td><td class="num" style="color:var(--yellow)">${fmt(mpb,1)}</td><td class="num" style="color:var(--yellow)">${fmt(mroe,1)}</td><td colspan="3"></td></tr>
+  </table></div>`;
+}
+
+/* ============================================================
+   WB — world bonds & yield curves
+   ============================================================ */
+const BONDS=[
+ ['IN 2Y','India',6.31,-3],['IN 5Y','India',6.46,-4],['IN 10Y','India',6.62,-6],['IN 30Y','India',6.94,-2],
+ ['US 2Y','USA',3.92,2],['US 5Y','USA',4.04,3],['US 10Y','USA',4.18,4],['US 30Y','USA',4.45,3],
+ ['DE 10Y','Germany',2.35,1],['UK 10Y','UK',4.22,2],['JP 10Y','Japan',1.05,1],['CN 10Y','China',1.68,-1]];
+function renderWB(){
+  document.getElementById('v-WB').innerHTML=`
+  <div class="vhead"><h2>WORLD BOND MONITOR</h2><span class="sub">Sovereign yields · curve shape · spreads</span><span class="mn">WB &lt;GO&gt;</span></div>
+  <div class="grid2">
+   <div class="panel"><div class="ptitle">GOVERNMENT BOND YIELDS</div>
+    <table><tr><th>BOND</th><th>COUNTRY</th><th>YIELD%</th><th>Δ bps (day)</th></tr>
+    ${BONDS.map(b=>`<tr><td style="cursor:default">${b[0]}</td><td style="text-align:left;color:var(--dim)">${b[1]}</td><td class="num">${fmt(b[2])}</td><td class="num ${b[3]<=0?'up':'dn'}">${b[3]>0?'+':''}${b[3]}</td></tr>`).join('')}</table>
+    <div style="margin-top:8px;font-size:10px;color:var(--dim)">Bond price ↑ jab yield ↓ — green = yields easing.</div>
+   </div>
+   <div class="panel"><div class="ptitle">YIELD CURVES — INDIA vs US</div>
+    <canvas id="cv-yc" height="190"></canvas>
+    <div class="statgrid" style="margin-top:8px">
+     <div class="stat"><div class="l">IN 10Y–2Y SPREAD</div><div class="v up">+${fmt(6.62-6.31)}%</div></div>
+     <div class="stat"><div class="l">US 10Y–2Y SPREAD</div><div class="v up">+${fmt(4.18-3.92)}%</div></div>
+     <div class="stat"><div class="l">IN–US 10Y SPREAD</div><div class="v">${fmt(6.62-4.18)}%</div></div>
+     <div class="stat"><div class="l">CURVE SHAPE</div><div class="v up">NORMAL ↗</div></div>
+    </div>
+    <div style="margin-top:8px;font-size:11px;line-height:1.7;color:var(--dim)">
+     • Normal (upward) curve → growth expectations intact<br>
+     • Inverted curve → recession signal (US 2022-23 phase)<br>
+     • IN–US spread compress hua to FII debt flows par asar</div>
+   </div>
+  </div>`;
+  const c=document.getElementById('cv-yc'),x=c.getContext('2d');
+  const w=c.width=c.offsetWidth*2,h=c.height=380;c.style.height='190px';
+  const tenors=[2,5,10,30],inY=[6.31,6.46,6.62,6.94],usY=[3.92,4.04,4.18,4.45];
+  const X=i=>50+i*(w-110)/3, Y=v=>h-40-(v-1)/(7.5-1)*(h-70);
+  x.strokeStyle='#1c1a16';x.font='16px IBM Plex Mono';x.fillStyle='#7a7468';
+  [2,4,6].forEach(v=>{x.beginPath();x.moveTo(0,Y(v));x.lineTo(w,Y(v));x.stroke();x.fillText(v+'%',6,Y(v)-5)});
+  const ln=(arr,col)=>{x.strokeStyle=col;x.lineWidth=3;x.beginPath();
+   arr.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke();
+   x.fillStyle=col;arr.forEach((v,i)=>{x.beginPath();x.arc(X(i),Y(v),5,0,7);x.fill()})};
+  ln(inY,'#ff9900');ln(usY,'#00e5ff');
+  x.fillStyle='#7a7468';tenors.forEach((t,i)=>x.fillText(t+'Y',X(i)-10,h-12));
+  x.fillStyle='#ff9900';x.fillText('● INDIA',w-200,30);x.fillStyle='#00e5ff';x.fillText('● US',w-90,30);
+}
+
+/* ============================================================
+   CORR — correlation matrix
+   ============================================================ */
+function pearson(a,b){
+  const n=Math.min(a.length,b.length);
+  const ma=a.reduce((x,y)=>x+y,0)/n, mb=b.reduce((x,y)=>x+y,0)/n;
+  let num=0,da=0,db=0;
+  for(let i=0;i<n;i++){num+=(a[i]-ma)*(b[i]-mb);da+=(a[i]-ma)**2;db+=(b[i]-mb)**2}
+  return num/Math.sqrt(da*db);
+}
+function renderCORR(){
+  const syms=['NIFTY','BANKNIFTY','RELIANCE','TCS','HDFCBANK','INFY','SBIN','TATAMOTORS','ITC','SUNPHARMA'];
+  const rets=syms.map(s=>{const d=genHist(s);return d.slice(1).map((b,i)=>Math.log(b.c/d[i].c))});
+  let head='<tr><th></th>'+syms.map(s=>`<th>${s.slice(0,6)}</th>`).join('')+'</tr>';
+  let body=syms.map((s,i)=>'<tr><td>'+s+'</td>'+syms.map((_,j)=>{
+    const r=i===j?1:pearson(rets[i],rets[j]);
+    const a=Math.abs(r);
+    const bg=r>0?`rgba(0,160,70,${a*0.75})`:`rgba(200,30,45,${a*0.75})`;
+    return`<td style="background:${bg};color:#fff">${r.toFixed(2)}</td>`}).join('')+'</tr>').join('');
+  document.getElementById('v-CORR').innerHTML=`
+  <div class="vhead"><h2>CORRELATION MATRIX</h2><span class="sub">180-bar log return correlations</span><span class="mn">CORR &lt;GO&gt;</span></div>
+  <div class="panel" style="overflow-x:auto"><table class="cmx" style="min-width:760px">${head}${body}</table></div>
+  <div class="grid2" style="margin-top:8px">
+   <div class="panel"><div class="ptitle">PORTFOLIO INSIGHT</div>
+    <div style="font-size:11.5px;line-height:1.9;color:var(--dim)">
+     • ρ &lt; 0.3 pairs = best diversification candidates<br>
+     • ρ &gt; 0.8 pairs = effectively same bet, double exposure<br>
+     • 2-asset σₚ formula CALC screen ke PORTFOLIO THEORY section mein live try karo</div></div>
+   <div class="panel"><div class="ptitle">READING THE MATRIX</div>
+    <div style="font-size:11.5px;line-height:1.9;color:var(--dim)">
+     <span style="color:#fff;background:rgba(0,160,70,.6);padding:1px 8px">GREEN</span> positive co-movement &nbsp;
+     <span style="color:#fff;background:rgba(200,30,45,.6);padding:1px 8px">RED</span> inverse relationship<br>
+     Diagonal hamesha 1.00 — apne aap se perfect correlation.</div></div>
+  </div>`;
+}
+
+/* ============================================================
+   WL — watchlist with sparklines & alerts
+   ============================================================ */
+let WLIST=['NIFTY','BANKNIFTY','RELIANCE','TCS','SBIN','GOLD','USDINR'];
+const WALERTS={};
+function wlAdd(){
+  const el=document.getElementById('wl-in');
+  const s=el.value.trim().toUpperCase();
+  if((STOCKS[s]||INDICES[s]||FXC[s])&&!WLIST.includes(s)){WLIST.push(s);el.value='';renderWL()}
+  else{el.value='';el.placeholder=s?`"${s}" not found`:'ADD SYMBOL';setTimeout(()=>el.placeholder='ADD SYMBOL — e.g. INFY, SENSEX, CRUDE',2000)}
+}
+function wlDel(s){WLIST=WLIST.filter(x=>x!==s);renderWL()}
+function wlAlert(s,val){const v=parseFloat(val);if(v)WALERTS[s]=v;else delete WALERTS[s]}
+function renderWL(){
+  document.getElementById('v-WL').innerHTML=`
+  <div class="vhead"><h2>WATCHLIST &amp; ALERTS</h2><span class="sub">${WLIST.length} symbols · price alerts</span><span class="mn">WL &lt;GO&gt;</span></div>
+  <div class="wl-add">
+   <input id="wl-in" placeholder="ADD SYMBOL — e.g. INFY, SENSEX, CRUDE" onkeydown="if(event.key==='Enter')wlAdd()">
+   <button class="act" onclick="wlAdd()">+ ADD</button>
+  </div>
+  <div class="panel"><table>
+   <tr><th>SYM</th><th>TREND (40 BAR)</th><th>LAST</th><th>CHG</th><th>%CHG</th><th>HIGH</th><th>LOW</th><th>ALERT @</th><th>STATUS</th><th></th></tr>
+   ${WLIST.map(s=>{const L=px(s);const al=WALERTS[s];
+    const hit=al&&((L.px>=al&&L.prev<al)||(L.px>=al&&L.open<al)||(L.px>=al));
+    return`<tr><td onclick="loadSec('${s}')">${s}</td>
+     <td style="cursor:default"><canvas class="spark" data-s="${s}" width="120" height="26"></canvas></td>
+     <td class="num">${fmt(L.px)}</td><td class="num ${cls(L.chg)}">${sgn(L.chg)}</td>
+     <td class="num ${cls(L.chg)}">${arrow(L.chg)} ${sgn(L.chgp)}%</td>
+     <td class="num">${fmt(L.hi)}</td><td class="num">${fmt(L.lo)}</td>
+     <td><input type="number" step="any" value="${al||''}" style="width:90px;background:#000;border:1px solid #332b1a;color:var(--yellow);font-family:inherit;font-size:11px;padding:2px 5px;text-align:right" onchange="wlAlert('${s}',this.value);renderWL()"></td>
+     <td class="${al?(hit?'up':'fl'):'fl'}" style="text-align:right">${al?(hit?'🔔 TRIGGERED':'WAITING'):'—'}</td>
+     <td class="wl-x" onclick="wlDel('${s}')">✕</td></tr>`}).join('')}
+  </table></div>`;
+  document.querySelectorAll('.spark').forEach(c=>{
+    const d=genHist(c.dataset.s).slice(-40),x=c.getContext('2d');
+    const hi=Math.max(...d.map(b=>b.c)),lo=Math.min(...d.map(b=>b.c));
+    const up=d[d.length-1].c>=d[0].c;
+    x.strokeStyle=up?'#00d964':'#ff3344';x.lineWidth=1.5;x.beginPath();
+    d.forEach((b,i)=>{const X=i/(d.length-1)*118+1,Y=24-(b.c-lo)/(hi-lo||1)*22;i?x.lineTo(X,Y):x.moveTo(X,Y)});
+    x.stroke();
+  });
+}
+
+/* ============================================================
+   AI — Claude-powered analyst
+   ============================================================ */
+let AICHAT=[];let aiBusy=false;
+function marketContext(){
+  const idx=['NIFTY','SENSEX','BANKNIFTY'].map(k=>`${k} ${fmt(px(k).px)} (${sgn(px(k).chgp)}%)`).join(', ');
+  const movers=Object.keys(STOCKS).map(s=>({s,c:px(s).chgp})).sort((a,b)=>b.c-a.c);
+  const cur=STOCKS[CURSYM]?`Active security: ${CURSYM} (${STOCKS[CURSYM].n}) px ${fmt(px(CURSYM).px)}, P/E ${STOCKS[CURSYM].pe}, ROE ${STOCKS[CURSYM].roe}%, D/E ${STOCKS[CURSYM].d2e}, sector ${STOCKS[CURSYM].sec}.`:'';
+  return `LIVE TERMINAL SNAPSHOT (simulated demo data): Indices: ${idx}. India VIX ${fmt(VIX.px)}. USD/INR ${fmt(px('USDINR').px)}. Top gainers: ${movers.slice(0,3).map(m=>m.s+' '+sgn(m.c)+'%').join(', ')}. Top losers: ${movers.slice(-3).map(m=>m.s+' '+sgn(m.c)+'%').join(', ')}. ${cur}`;
+}
+function aiChip(t){document.getElementById('ai-in').value=t;aiSend()}
+async function aiSend(){
+  if(aiBusy)return;
+  const inp=document.getElementById('ai-in');
+  const q=inp.value.trim(); if(!q)return;
+  inp.value='';
+  AICHAT.push({role:'user',content:q});
+  renderAIlog(); aiBusy=true;
+  const log=document.getElementById('chatlog');
+  log.insertAdjacentHTML('beforeend','<div class="msg a thinking" id="ai-think">DayaOne AI soch raha hai</div>');
+  log.scrollTop=log.scrollHeight;
+  try{
+    const messages=AICHAT.slice(0,-1).map(m=>({role:m.role,content:m.content}));
+    messages.push({role:'user',content:
+`You are "DayaOne AI" — a sharp, friendly Indian equity & derivatives analyst inside the DayaOne Terminal. Reply in natural Hinglish (Hindi-English mix), concise (under 180 words), practical, with specific numbers from the context where useful. You may discuss strategies conceptually (e.g., spreads, hedges, valuation logic) but end with a one-line reminder that this is an educational simulation, not investment advice. Never use markdown headers; short paragraphs or simple dashes only.
+
+${marketContext()}
+
+User question: ${q}`});
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages})});
+    const data=await r.json();
+    const text=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim()
+      ||'Hmm, response empty aaya — dobara try karo.';
+    AICHAT.push({role:'assistant',content:text});
+  }catch(e){
+    AICHAT.push({role:'assistant',content:'⚠ AI service se connect nahi ho paya. Yeh feature claude.ai ke artifact viewer mein chalta hai — wahan open karke try karo.'});
+  }
+  aiBusy=false; renderAIlog();
+}
+function renderAIlog(){
+  const log=document.getElementById('chatlog'); if(!log)return;
+  log.innerHTML=AICHAT.length?AICHAT.map(m=>`<div class="msg ${m.role==='user'?'u':'a'}">${m.role==='assistant'?'<b>◈ DAYAONE AI</b>\n':''}${m.content.replace(/</g,'&lt;')}</div>`).join('')
+   :'<div class="msg sys">DayaOne AI ready hai — market view, stock analysis, option strategy, portfolio risk — kuch bhi pucho. Live terminal data context mein jaata hai.</div>';
+  log.scrollTop=log.scrollHeight;
+}
+function renderAI(){
+  document.getElementById('v-AI').innerHTML=`
+  <div class="vhead"><h2>AI ANALYST — DAYAONE INTELLIGENCE</h2><span class="sub">Claude-powered · live terminal context · Hinglish</span><span class="mn">AI &lt;GO&gt;</span></div>
+  <div class="chips">
+   <div class="chip" onclick="aiChip('Aaj NIFTY aur Bank Nifty ka overall view kya hai? Breadth aur VIX consider karke batao.')">NIFTY ka view?</div>
+   <div class="chip" onclick="aiChip('${CURSYM} ka fundamental + technical quick take do.')">${CURSYM} quick take</div>
+   <div class="chip" onclick="aiChip('Is hafte expiry ke liye ek conservative option strategy concept samjhao with example strikes.')">Expiry option strategy</div>
+   <div class="chip" onclick="aiChip('Mere PORT screen wale portfolio jaisa portfolio ho to risk kaise manage karun? Beta aur sector concentration ke angle se.')">Portfolio risk check</div>
+   <div class="chip" onclick="aiChip('ICAI SFM ke liye duration aur convexity ka concept ek example ke saath revise karao.')">SFM revision</div>
+  </div>
+  <div class="chatwrap">
+   <div id="chatlog"></div>
+   <div class="chatin">
+    <input id="ai-in" placeholder="Pucho — e.g. 'TATAMOTORS mein long banta hai kya?' (Enter to send)" onkeydown="if(event.key==='Enter')aiSend()">
+    <button class="act" style="border-color:var(--green);color:var(--green)" onclick="aiSend()">SEND ►</button>
+   </div>
+  </div>`;
+  renderAIlog();
+}
+
+/* ============================================================
+   TRADE — paper trading simulator + margin & charges
+   ============================================================ */
+const TR={cash:1000000,start:1000000,pos:{},orders:[],pending:[]};
+function trExec(sym,side,qty,pxx){
+  const val=qty*pxx;
+  const p=TR.pos[sym]||{q:0,avg:0};
+  if(side==='BUY'){
+    if(val>TR.cash){trMsg('⚠ Insufficient cash — need ₹'+fmt(val,0));return false}
+    p.avg=(p.avg*p.q+val)/(p.q+qty); p.q+=qty; TR.cash-=val;
+  }else{
+    if(qty>p.q){trMsg('⚠ Sirf '+p.q+' shares hold hain — short selling sim mein off hai');return false}
+    TR.cash+=val; p.q-=qty; if(p.q===0)p.avg=0;
+  }
+  TR.pos[sym]=p; if(p.q===0)delete TR.pos[sym];
+  TR.orders.unshift({t:new Date().toLocaleTimeString('en-IN',{hour12:false}),sym,side,qty,px:pxx,st:'FILLED'});
+  trMsg((side==='BUY'?'✓ Bought ':'✓ Sold ')+qty+' '+sym+' @ ₹'+fmt(pxx));
+  return true;
+}
+function trOrder(side){
+  const sym=document.getElementById('tr-sym').value;
+  const qty=parseInt(document.getElementById('tr-qty').value)||0;
+  const typ=document.getElementById('tr-type').value;
+  const lim=parseFloat(document.getElementById('tr-lim').value)||0;
+  if(qty<=0){trMsg('⚠ Qty daalo');return}
+  if(typ==='MKT'){trExec(sym,side,qty,px(sym).px)}
+  else{
+    if(lim<=0){trMsg('⚠ Limit price daalo');return}
+    TR.pending.push({sym,side,qty,lim});
+    TR.orders.unshift({t:new Date().toLocaleTimeString('en-IN',{hour12:false}),sym,side,qty,px:lim,st:'PENDING'});
+    trMsg('◷ Limit order placed: '+side+' '+qty+' '+sym+' @ ₹'+fmt(lim));
+  }
+  renderTRADE();
+}
+function trCheckPending(){
+  for(let i=TR.pending.length-1;i>=0;i--){
+    const o=TR.pending[i],L=px(o.sym);
+    const hit=o.side==='BUY'?L.px<=o.lim:L.px>=o.lim;
+    if(hit){
+      TR.pending.splice(i,1);
+      const oi=TR.orders.findIndex(x=>x.st==='PENDING'&&x.sym===o.sym&&x.qty===o.qty&&x.px===o.lim);
+      if(oi>=0)TR.orders.splice(oi,1);
+      trExec(o.sym,o.side,o.qty,o.lim);
+      if(CURVIEW==='TRADE')renderTRADE();
+    }
+  }
+}
+let trLastMsg='';
+function trMsg(m){trLastMsg=m;const el=document.getElementById('tr-msg');if(el)el.textContent=m}
+function trClose(sym){trExec(sym,'SELL',TR.pos[sym].q,px(sym).px);renderTRADE()}
+function chargesCalc(val,segment){
+  const brok=Math.min(20,val*0.0003)*2;
+  let stt=segment==='DLV'?val*0.001:segment==='INTRA'?val*0.00025:segment==='FUT'?val*0.0002:val*0.001;
+  const exch=val*0.0000345*2, sebi=val*0.000001*2, stamp=val*0.00003;
+  const gst=(brok+exch)*0.18;
+  return{brok,stt,exch,sebi,stamp,gst,total:brok+stt+exch+sebi+stamp+gst};
+}
+function marginEst(){
+  const ul=document.getElementById('mg-ul')?.value||'NIFTY';
+  const inst=document.getElementById('mg-inst')?.value||'FUT';
+  const lots=parseInt(document.getElementById('mg-lots')?.value)||1;
+  const meta=INDICES[ul]||STOCKS[ul];
+  const lot=meta.lot||Math.max(1,Math.round(500000/px(ul).px));
+  const S=px(ul).px, notional=S*lot*lots;
+  const spanPct=INDICES[ul]?0.115:0.20;
+  let out='';
+  if(inst==='FUT'){
+    const m=notional*spanPct;
+    out=`Notional = ₹${fmt(notional,0)} (${lots}×${lot} qty)
+SPAN+Exposure est. ≈ ₹${fmt(m,0)} (${fmt(spanPct*100,1)}%)
+Leverage ≈ ${fmt(notional/m,1)}x`;
+  }else if(inst==='OPTBUY'){
+    const prem=bs(S,Math.round(S/50)*50,16/365,0.065,VIX.px/100*1.1,true).px;
+    out=`ATM premium est. ≈ ₹${fmt(prem)}
+Margin = premium × lot × lots = ₹${fmt(prem*lot*lots,0)}
+Max loss = premium paid (capped)`;
+  }else{
+    const m=notional*spanPct;
+    const prem=bs(S,Math.round(S/50)*50,16/365,0.065,VIX.px/100*1.1,true).px;
+    out=`Short option margin ≈ futures margin ≈ ₹${fmt(m,0)}
+Premium received ≈ ₹${fmt(prem*lot*lots,0)}
+⚠ Loss unlimited side — hedge spread se margin ~70% ghat sakta hai`;
+  }
+  const el=document.getElementById('mg-out');if(el)el.innerHTML=out.replace(/\n/g,'<br>');
+}
+function renderTRADE(){
+  const posRows=Object.keys(TR.pos);
+  let mtm=0,posVal=0;
+  const rows=posRows.map(s=>{
+    const p=TR.pos[s],L=px(s);
+    const pnl=(L.px-p.avg)*p.q; mtm+=pnl; posVal+=L.px*p.q;
+    return`<tr><td onclick="loadSec('${s}')">${s}</td><td class="num">${p.q}</td><td class="num">${fmt(p.avg)}</td><td class="num">${fmt(L.px)}</td><td class="num ${cls(pnl)}">${sgn(pnl)}</td><td class="num ${cls(pnl)}">${sgn(pnl/(p.avg*p.q)*100)}%</td><td><span class="closebtn" onclick="trClose('${s}')">CLOSE</span></td></tr>`;
+  }).join('');
+  const eq=TR.cash+posVal;
+  const sampleVal=parseFloat(document.getElementById('ch-val')?.value)||100000;
+  const seg=document.getElementById('ch-seg')?.value||'DLV';
+  const ch=chargesCalc(sampleVal,seg);
+  document.getElementById('v-TRADE').innerHTML=`
+  <div class="vhead"><h2>TRADE SIMULATOR</h2><span class="sub">Paper trading · ₹10L virtual capital · margin &amp; charges lab</span><span class="mn">TRADE &lt;GO&gt;</span></div>
+  <div class="statgrid" style="margin-bottom:8px">
+   <div class="stat"><div class="l">EQUITY</div><div class="v">₹${fmt(eq,0)}</div></div>
+   <div class="stat"><div class="l">CASH</div><div class="v">₹${fmt(TR.cash,0)}</div></div>
+   <div class="stat"><div class="l">POSITION VALUE</div><div class="v">₹${fmt(posVal,0)}</div></div>
+   <div class="stat"><div class="l">OPEN MTM</div><div class="v ${cls(mtm)}">${sgn(mtm)}</div></div>
+   <div class="stat"><div class="l">NET P&amp;L</div><div class="v ${cls(eq-TR.start)}">${sgn(eq-TR.start)} (${sgn((eq/TR.start-1)*100)}%)</div></div>
+  </div>
+  <div class="grid2" style="grid-template-columns:1fr 1.4fr">
+   <div>
+    <div class="panel"><div class="ptitle">ORDER TICKET</div>
+     <div class="ticket">
+      <label>SYMBOL<select id="tr-sym">${Object.keys(STOCKS).map(s=>`<option ${s===CURSYM?'selected':''}>${s}</option>`).join('')}</select></label>
+      <label>QTY<input type="number" id="tr-qty" value="10" min="1"></label>
+      <label>TYPE<select id="tr-type"><option>MKT</option><option>LMT</option></select></label>
+      <label>LIMIT ₹<input type="number" step="any" id="tr-lim" placeholder="LMT only"></label>
+     </div>
+     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">
+      <button class="btn-buy" onclick="trOrder('BUY')">BUY ▲</button>
+      <button class="btn-sell" onclick="trOrder('SELL')">SELL ▼</button>
+     </div>
+     <div id="tr-msg" style="margin-top:6px;font-size:11px;color:var(--yellow);min-height:16px">${trLastMsg}</div>
+    </div>
+    <div class="panel" style="margin-top:8px"><div class="ptitle">F&amp;O MARGIN ESTIMATOR</div>
+     <div class="ticket">
+      <label>UNDERLYING<select id="mg-ul" onchange="marginEst()">${['NIFTY','BANKNIFTY','FINNIFTY','RELIANCE','HDFCBANK','SBIN','TATAMOTORS'].map(s=>`<option>${s}</option>`).join('')}</select></label>
+      <label>INSTRUMENT<select id="mg-inst" onchange="marginEst()"><option value="FUT">FUTURES</option><option value="OPTBUY">OPTION BUY</option><option value="OPTSELL">OPTION SELL</option></select></label>
+      <label>LOTS<input type="number" id="mg-lots" value="1" min="1" oninput="marginEst()"></label>
+     </div>
+     <div id="mg-out" style="margin-top:8px;font-size:12px;color:var(--green);line-height:1.8;font-weight:600"></div>
+    </div>
+    <div class="panel" style="margin-top:8px"><div class="ptitle">CHARGES CALCULATOR (EQUITY)</div>
+     <div class="ticket">
+      <label>TRADE VALUE ₹<input type="number" id="ch-val" value="${sampleVal}" oninput="renderTRADE()"></label>
+      <label>SEGMENT<select id="ch-seg" onchange="renderTRADE()"><option value="DLV" ${seg==='DLV'?'selected':''}>DELIVERY</option><option value="INTRA" ${seg==='INTRA'?'selected':''}>INTRADAY</option><option value="FUT" ${seg==='FUT'?'selected':''}>FUTURES</option></select></label>
+     </div>
+     <table style="margin-top:6px">
+      <tr><td style="cursor:default">Brokerage (both legs)</td><td class="num">₹${fmt(ch.brok)}</td></tr>
+      <tr><td style="cursor:default">STT</td><td class="num">₹${fmt(ch.stt)}</td></tr>
+      <tr><td style="cursor:default">Exchange txn</td><td class="num">₹${fmt(ch.exch)}</td></tr>
+      <tr><td style="cursor:default">GST (18%)</td><td class="num">₹${fmt(ch.gst)}</td></tr>
+      <tr><td style="cursor:default">SEBI + Stamp</td><td class="num">₹${fmt(ch.sebi+ch.stamp)}</td></tr>
+      <tr><td style="cursor:default;color:var(--yellow)">TOTAL COST</td><td class="num" style="color:var(--yellow)">₹${fmt(ch.total)} (${fmt(ch.total/sampleVal*100,3)}%)</td></tr>
+     </table>
+    </div>
+   </div>
+   <div>
+    <div class="panel"><div class="ptitle">OPEN POSITIONS<span class="r">live MTM</span></div>
+     ${posRows.length?`<table><tr><th>SYM</th><th>QTY</th><th>AVG</th><th>LTP</th><th>P&amp;L</th><th>P&amp;L%</th><th></th></tr>${rows}</table>`
+      :'<div style="color:var(--dim);padding:14px;text-align:center;font-size:11px">No open positions — order ticket se pehla paper trade lagao.</div>'}
+    </div>
+    <div class="panel" style="margin-top:8px"><div class="ptitle">ORDER BOOK<span class="r">${TR.pending.length} pending</span></div>
+     ${TR.orders.length?`<table><tr><th>TIME</th><th>SYM</th><th>SIDE</th><th>QTY</th><th>PRICE</th><th>STATUS</th></tr>
+      ${TR.orders.slice(0,12).map(o=>`<tr><td style="cursor:default;color:var(--dim)">${o.t}</td><td style="cursor:default">${o.sym}</td><td class="${o.side==='BUY'?'up':'dn'}" style="text-align:right">${o.side}</td><td class="num">${o.qty}</td><td class="num">${fmt(o.px)}</td><td style="text-align:right" class="${o.st==='FILLED'?'up':'fl'}">${o.st}</td></tr>`).join('')}</table>`
+      :'<div style="color:var(--dim);padding:14px;text-align:center;font-size:11px">Order history empty.</div>'}
+    </div>
+   </div>
+  </div>`;
+  marginEst();
+}
+
+/* ============================================================
+   BT — backtesting engine
+   ============================================================ */
+const LHIST={};
+function genHistB(sym,bars=400){
+  const key=sym+'_'+bars;
+  if(LHIST[key])return LHIST[key];
+  let seed=0;for(const c of sym)seed+=c.charCodeAt(0);rngSeed=seed*104729;
+  const base=(STOCKS[sym]||INDICES[sym]||FXC[sym]).px;
+  let p=base*(0.55+srand()*0.15);const out=[];const drift=(base/p-1)/bars;
+  for(let i=0;i<bars;i++){
+    const o=p,r=(srand()-0.48)*0.022+drift;let c=o*(1+r);
+    out.push({o,h:Math.max(o,c)*(1+srand()*0.008),l:Math.min(o,c)*(1-srand()*0.008),c,v:0});p=c;
+  }
+  LHIST[key]=out;return out;
+}
+const STRATS={
+ SMAX:{n:'SMA 20/50 Crossover',d:'Long jab SMA-20 > SMA-50 (golden cross), exit on death cross.',
+  sig:d=>{const a=SMA(d,20),b=SMA(d,50);return d.map((_,i)=>a[i]!=null&&b[i]!=null&&a[i]>b[i]?1:0)}},
+ RSIM:{n:'RSI Mean Reversion',d:'Buy jab RSI < 30 (oversold), exit jab RSI > 60.',
+  sig:d=>{const r=RSI(d);let p=0;return d.map((_,i)=>{if(r[i]==null)return p=0;if(r[i]<30)p=1;else if(r[i]>60)p=0;return p})}},
+ MACDX:{n:'MACD Signal Cross',d:'Long jab MACD line > signal line.',
+  sig:d=>{const{m,sig}=MACD(d);return d.map((_,i)=>m[i]!=null&&sig[i]!=null&&m[i]>sig[i]?1:0)}},
+ BRK:{n:'20-Bar Breakout',d:'Long jab close 20-bar high tode; exit niche 10-bar low pe.',
+  sig:d=>{let p=0;return d.map((b,i)=>{
+    if(i<20)return 0;
+    const hh=Math.max(...d.slice(i-20,i).map(x=>x.h));
+    const ll=Math.min(...d.slice(Math.max(0,i-10),i).map(x=>x.l));
+    if(b.c>hh)p=1;else if(b.c<ll)p=0;return p})}},
+};
+let btSym='NIFTY',btStrat='SMAX';
+function runBT(){
+  const d=genHistB(btSym,400);
+  const pos=STRATS[btStrat].sig(d);
+  const eq=[1],bh=[1],trades=[];let entry=null;
+  for(let i=1;i<d.length;i++){
+    const r=d[i].c/d[i-1].c-1;
+    eq.push(eq[i-1]*(1+(pos[i-1]?r:0)));
+    bh.push(bh[i-1]*(1+r));
+    if(pos[i]&&!pos[i-1])entry=d[i].c;
+    if(!pos[i]&&pos[i-1]&&entry!=null){trades.push(d[i].c/entry-1);entry=null}
+  }
+  if(entry!=null)trades.push(d[d.length-1].c/entry-1);
+  let peak=eq[0],mdd=0;eq.forEach(v=>{peak=Math.max(peak,v);mdd=Math.min(mdd,v/peak-1)});
+  let bpk=bh[0],bmdd=0;bh.forEach(v=>{bpk=Math.max(bpk,v);bmdd=Math.min(bmdd,v/bpk-1)});
+  const wins=trades.filter(t=>t>0).length;
+  const rets=eq.slice(1).map((v,i)=>v/eq[i]-1);
+  const mu=rets.reduce((a,b)=>a+b,0)/rets.length;
+  const sd=Math.sqrt(rets.reduce((a,b)=>a+(b-mu)**2,0)/rets.length)||1e-9;
+  return{eq,bh,trades,wins,mdd,bmdd,sharpe:mu/sd*Math.sqrt(252),exposure:pos.reduce((a,b)=>a+b,0)/pos.length};
+}
+function renderBT(){
+  const R=runBT();const S=STRATS[btStrat];
+  const tot=(R.eq[R.eq.length-1]-1)*100, bht=(R.bh[R.bh.length-1]-1)*100;
+  document.getElementById('v-BT').innerHTML=`
+  <div class="vhead"><h2>BACKTEST ENGINE</h2><span class="sub">400-bar historical simulation · long-only · no costs</span><span class="mn">BT &lt;GO&gt;</span></div>
+  <div class="bt-controls">
+   <label>SYMBOL<select id="bt-sym" onchange="btSym=this.value;renderBT()">${['NIFTY','BANKNIFTY','SENSEX',...Object.keys(STOCKS)].map(s=>`<option ${s===btSym?'selected':''}>${s}</option>`).join('')}</select></label>
+   <label>STRATEGY<select id="bt-st" onchange="btStrat=this.value;renderBT()">${Object.entries(STRATS).map(([k,v])=>`<option value="${k}" ${k===btStrat?'selected':''}>${v.n}</option>`).join('')}</select></label>
+   <button class="act" onclick="renderBT()">RE-RUN ►</button>
+   <span style="font-size:10.5px;color:var(--dim);align-self:center">${S.d}</span>
+  </div>
+  <div class="statgrid" style="margin-bottom:8px">
+   <div class="stat"><div class="l">STRATEGY RETURN</div><div class="v ${cls(tot)}">${sgn(tot)}%</div></div>
+   <div class="stat"><div class="l">BUY &amp; HOLD</div><div class="v ${cls(bht)}">${sgn(bht)}%</div></div>
+   <div class="stat"><div class="l">ALPHA vs B&amp;H</div><div class="v ${cls(tot-bht)}">${sgn(tot-bht)}%</div></div>
+   <div class="stat"><div class="l">TRADES</div><div class="v">${R.trades.length}</div></div>
+   <div class="stat"><div class="l">WIN RATE</div><div class="v ${R.wins/Math.max(R.trades.length,1)>0.5?'up':'dn'}">${fmt(R.wins/Math.max(R.trades.length,1)*100,0)}%</div></div>
+   <div class="stat"><div class="l">MAX DRAWDOWN</div><div class="v dn">${fmt(R.mdd*100,1)}%</div></div>
+   <div class="stat"><div class="l">B&amp;H DRAWDOWN</div><div class="v dn">${fmt(R.bmdd*100,1)}%</div></div>
+   <div class="stat"><div class="l">SHARPE (ANN)</div><div class="v ${R.sharpe>1?'up':''}">${fmt(R.sharpe,2)}</div></div>
+   <div class="stat"><div class="l">TIME IN MARKET</div><div class="v">${fmt(R.exposure*100,0)}%</div></div>
+  </div>
+  <div class="panel"><div class="ptitle">EQUITY CURVE — <span style="color:var(--green)">STRATEGY</span> vs <span style="color:var(--dim)">BUY &amp; HOLD</span></div>
+   <canvas id="cv-bt" height="240"></canvas></div>
+  <div class="grid2" style="margin-top:8px">
+   <div class="panel"><div class="ptitle">TRADE DISTRIBUTION</div>
+    ${R.trades.length?`<table><tr><th>#</th><th>RETURN%</th><th>RESULT</th></tr>
+     ${R.trades.slice(-10).map((t,i)=>`<tr><td style="cursor:default">${R.trades.length-Math.min(R.trades.length,10)+i+1}</td><td class="num ${cls(t)}">${sgn(t*100)}%</td><td class="${t>0?'up':'dn'}" style="text-align:right">${t>0?'WIN':'LOSS'}</td></tr>`).join('')}</table>
+     <div style="margin-top:6px;font-size:10px;color:var(--dim)">Last ${Math.min(R.trades.length,10)} trades · Avg trade ${sgn(R.trades.reduce((a,b)=>a+b,0)/R.trades.length*100)}%</div>`
+    :'<div style="color:var(--dim);padding:14px;font-size:11px">Strategy ne is data par koi trade trigger nahi kiya.</div>'}
+   </div>
+   <div class="panel"><div class="ptitle">HONEST DISCLOSURES</div>
+    <div style="font-size:11px;line-height:1.9;color:var(--dim)">
+     • Simulated price data hai — real exchange history nahi.<br>
+     • No slippage, no brokerage/STT, long-only — real returns isse kam honge.<br>
+     • Ek backtest = ek sample. Overfitting se bacho; strategy ko alag symbols par test karo.<br>
+     • Past performance ≠ future returns. Educational tool only.</div>
+   </div>
+  </div>`;
+  const c=document.getElementById('cv-bt'),x=c.getContext('2d');
+  const w=c.width=c.offsetWidth*2,h=c.height=480;c.style.height='240px';
+  const all=[...R.eq,...R.bh];const hi=Math.max(...all),lo=Math.min(...all);
+  const X=i=>10+i*(w-80)/(R.eq.length-1),Y=v=>20+(hi-v)/(hi-lo)*(h-50);
+  x.strokeStyle='#1c1a16';x.font='16px IBM Plex Mono';x.fillStyle='#7a7468';
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;x.beginPath();x.moveTo(0,Y(v));x.lineTo(w-70,Y(v));x.stroke();
+   x.fillText(sgn((v-1)*100)+'%',w-66,Y(v)+5)}
+  x.strokeStyle='#555';x.lineWidth=2;x.beginPath();R.bh.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke();
+  x.strokeStyle='#00d964';x.lineWidth=3;x.beginPath();R.eq.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke();
+}
+
+/* ============================================================
+   STRAT — options strategy / payoff builder
+   ============================================================ */
+let stratUL='NIFTY', stratLegs=null, stratPreset='BULL_CALL';
+function stratStep(){const S=px(stratUL).px;return stratUL==='NIFTY'?50:stratUL==='BANKNIFTY'?100:stratUL==='SENSEX'?100:Math.max(5,Math.round(S*0.01/5)*5)}
+function stratLot(){const m=INDICES[stratUL]||STOCKS[stratUL];return m.lot||Math.max(1,Math.round(500000/px(stratUL).px))}
+function stratIV(){return (VIX.px/100)*(stratUL==='BANKNIFTY'?1.25:1)*(STOCKS[stratUL]?1.6:1)}
+function buildPreset(p){
+  const S=px(stratUL).px, st=stratStep(), atm=Math.round(S/st)*st;
+  const L=(side,type,K,qty=1)=>({side,type,K,qty});
+  const m={
+   LONG_CALL:[L('BUY','CE',atm)],
+   LONG_PUT:[L('BUY','PE',atm)],
+   BULL_CALL:[L('BUY','CE',atm),L('SELL','CE',atm+2*st)],
+   BEAR_PUT:[L('BUY','PE',atm),L('SELL','PE',atm-2*st)],
+   STRADDLE:[L('BUY','CE',atm),L('BUY','PE',atm)],
+   STRANGLE:[L('BUY','CE',atm+2*st),L('BUY','PE',atm-2*st)],
+   SHORT_STRADDLE:[L('SELL','CE',atm),L('SELL','PE',atm)],
+   IRON_CONDOR:[L('SELL','PE',atm-2*st),L('BUY','PE',atm-4*st),L('SELL','CE',atm+2*st),L('BUY','CE',atm+4*st)],
+   BUTTERFLY:[L('BUY','CE',atm-2*st),L('SELL','CE',atm,2),L('BUY','CE',atm+2*st)],
+  };
+  stratPreset=p; stratLegs=m[p].map(x=>({...x}));
+}
+function legPrem(leg){const T=16/365,iv=stratIV();return bs(px(stratUL).px,leg.K,T,0.065,iv,leg.type==='CE').px}
+function legGreeks(leg){const T=16/365,iv=stratIV();return bs(px(stratUL).px,leg.K,T,0.065,iv,leg.type==='CE')}
+function stratAddLeg(){const S=px(stratUL).px,st=stratStep();stratLegs.push({side:'BUY',type:'CE',K:Math.round(S/st)*st,qty:1});renderSTRAT()}
+function stratDel(i){stratLegs.splice(i,1);renderSTRAT()}
+function stratSet(i,k,v){stratLegs[i][k]=(k==='K'||k==='qty')?parseFloat(v)||0:v;renderSTRAT()}
+function renderSTRAT(){
+  if(!stratLegs)buildPreset('BULL_CALL');
+  const S=px(stratUL).px, lot=stratLot();
+  const ulSel=['NIFTY','BANKNIFTY','FINNIFTY','SENSEX','RELIANCE','HDFCBANK','TCS','SBIN','TATAMOTORS']
+    .map(u=>`<div class="subtab ${u===stratUL?'on':''}" onclick="stratUL='${u}';buildPreset(stratPreset);renderSTRAT()">${u}</div>`).join('');
+  const presets=[['LONG_CALL','Long Call'],['LONG_PUT','Long Put'],['BULL_CALL','Bull Call Spread'],['BEAR_PUT','Bear Put Spread'],['STRADDLE','Long Straddle'],['STRANGLE','Long Strangle'],['SHORT_STRADDLE','Short Straddle'],['IRON_CONDOR','Iron Condor'],['BUTTERFLY','Call Butterfly']]
+    .map(([k,n])=>`<div class="subtab ${k===stratPreset?'on':''}" onclick="buildPreset('${k}');renderSTRAT()">${n}</div>`).join('');
+  /* net premium & greeks (per share) */
+  let netPrem=0,g={delta:0,gamma:0,theta:0,vega:0};
+  stratLegs.forEach(leg=>{const pr=legPrem(leg),gr=legGreeks(leg),s=leg.side==='BUY'?1:-1;
+    netPrem+=s*pr*leg.qty;
+    g.delta+=s*gr.delta*leg.qty;g.gamma+=s*gr.gamma*leg.qty;g.theta+=s*gr.theta*leg.qty;g.vega+=s*gr.vega*leg.qty;});
+  /* payoff curve over ±18% */
+  const lo=S*0.82, hi=S*1.18, N=160, xs=[],ys=[];
+  const payAt=ST=>{let p=0;stratLegs.forEach(leg=>{const pr=legPrem(leg),intr=leg.type==='CE'?Math.max(ST-leg.K,0):Math.max(leg.K-ST,0);
+    const v=leg.side==='BUY'?(intr-pr):(pr-intr);p+=v*leg.qty});return p};
+  for(let i=0;i<=N;i++){const ST=lo+(hi-lo)*i/N;xs.push(ST);ys.push(payAt(ST))}
+  const maxP=Math.max(...ys),minP=Math.min(...ys);
+  /* breakevens */
+  const bes=[];for(let i=1;i<ys.length;i++){if((ys[i-1]<0&&ys[i]>=0)||(ys[i-1]>0&&ys[i]<=0)){
+    const t=(0-ys[i-1])/(ys[i]-ys[i-1]);bes.push(xs[i-1]+t*(xs[i]-xs[i-1]))}}
+  const edge=0.6, unbProfit=ys[ys.length-1]>maxP*edge||ys[0]>maxP*edge, unbLoss=ys[ys.length-1]<minP*edge||ys[0]<minP*edge;
+  document.getElementById('v-STRAT').innerHTML=`
+  <div class="vhead"><h2>OPTION STRATEGY BUILDER — ${stratUL}</h2><span class="sub">Spot ${fmt(S)} · Lot ${lot} · Black-Scholes · weekly T≈16d</span><span class="mn">${stratUL} STRAT &lt;GO&gt;</span></div>
+  <div class="subtabs" style="flex-wrap:wrap">${ulSel}</div>
+  <div class="subtabs" style="flex-wrap:wrap">${presets}</div>
+  <div class="statgrid" style="margin-bottom:8px">
+   <div class="stat"><div class="l">NET PREMIUM</div><div class="v ${netPrem<=0?'up':'dn'}">${netPrem<=0?'+₹'+fmt(-netPrem*lot,0)+' CR':'−₹'+fmt(netPrem*lot,0)+' DR'}</div></div>
+   <div class="stat"><div class="l">MAX PROFIT</div><div class="v up">${unbProfit?'UNLIMITED':'₹'+fmt(maxP*lot,0)}</div></div>
+   <div class="stat"><div class="l">MAX LOSS</div><div class="v dn">${unbLoss?'UNLIMITED':'₹'+fmt(minP*lot,0)}</div></div>
+   <div class="stat"><div class="l">BREAKEVEN(S)</div><div class="v" style="color:var(--yellow)">${bes.length?bes.map(b=>fmt(b,0)).join(' / '):'—'}</div></div>
+   <div class="stat"><div class="l">NET DELTA</div><div class="v ${cls(g.delta)}">${fmt(g.delta*lot,1)}</div></div>
+   <div class="stat"><div class="l">NET THETA/day</div><div class="v ${cls(g.theta)}">₹${fmt(g.theta*lot,0)}</div></div>
+   <div class="stat"><div class="l">NET VEGA</div><div class="v">₹${fmt(g.vega*lot,0)}</div></div>
+   <div class="stat"><div class="l">NET GAMMA</div><div class="v">${fmt(g.gamma*lot,4)}</div></div>
+  </div>
+  <div class="grid2" style="grid-template-columns:1.5fr 1fr">
+   <div class="panel"><div class="ptitle">PAYOFF AT EXPIRY<span class="r">green = profit zone</span></div>
+    <canvas id="cv-strat" height="300"></canvas></div>
+   <div class="panel"><div class="ptitle">LEGS<span class="r"><span class="act" style="padding:1px 8px;cursor:pointer" onclick="stratAddLeg()">+ LEG</span></span></div>
+    <table><tr><th>SIDE</th><th>TYPE</th><th>STRIKE</th><th>LOTS</th><th>PREM</th><th></th></tr>
+    ${stratLegs.map((leg,i)=>`<tr>
+      <td style="cursor:default"><select onchange="stratSet(${i},'side',this.value)" style="background:#000;border:1px solid #332b1a;color:var(--amber);font-family:inherit;font-size:11px"><option ${leg.side==='BUY'?'selected':''}>BUY</option><option ${leg.side==='SELL'?'selected':''}>SELL</option></select></td>
+      <td style="cursor:default"><select onchange="stratSet(${i},'type',this.value)" style="background:#000;border:1px solid #332b1a;color:var(--amber);font-family:inherit;font-size:11px"><option ${leg.type==='CE'?'selected':''}>CE</option><option ${leg.type==='PE'?'selected':''}>PE</option></select></td>
+      <td><input type="number" value="${leg.K}" step="${stratStep()}" onchange="stratSet(${i},'K',this.value)" style="width:78px;background:#000;border:1px solid #332b1a;color:var(--yellow);font-family:inherit;font-size:11px;text-align:right;padding:2px 4px"></td>
+      <td><input type="number" value="${leg.qty}" min="1" onchange="stratSet(${i},'qty',this.value)" style="width:48px;background:#000;border:1px solid #332b1a;color:var(--amber);font-family:inherit;font-size:11px;text-align:right;padding:2px 4px"></td>
+      <td class="num ${leg.side==='BUY'?'dn':'up'}">${leg.side==='BUY'?'−':'+'}${fmt(legPrem(leg))}</td>
+      <td class="wl-x" onclick="stratDel(${i})">✕</td></tr>`).join('')}
+    </table>
+    <div style="margin-top:8px;font-size:10.5px;line-height:1.7;color:var(--dim)">
+     Net Premium ${netPrem<=0?'<b class="up">CREDIT</b> — paisa milta hai, max loss capped (defined-risk ho to)':'<b class="dn">DEBIT</b> — premium pay karte ho, max loss = debit (long-only ho to)'}.<br>
+     Greeks &amp; payoff lot-size se scale (₹). Educational simulation — not advice.</div>
+   </div>
+  </div>`;
+  /* draw payoff */
+  const c=document.getElementById('cv-strat'),x=c.getContext('2d');
+  const W=c.width=c.offsetWidth*2,H=c.height=600;c.style.height='300px';
+  const pad=64,ymax=Math.max(maxP,1)*1.1,ymin=Math.min(minP,-1)*1.1;
+  const X=i=>10+(xs[i]-lo)/(hi-lo)*(W-pad-10), Y=v=>20+(ymax-v)/(ymax-ymin)*(H-50);
+  x.strokeStyle='#1c1a16';x.font='15px IBM Plex Mono';x.fillStyle='#7a7468';
+  for(let i=0;i<=4;i++){const v=ymin+(ymax-ymin)*i/4;x.beginPath();x.moveTo(0,Y(v));x.lineTo(W-pad,Y(v));x.stroke();x.fillText('₹'+fmt(v*lot,0),W-pad+4,Y(v)+5)}
+  /* zero line */
+  x.strokeStyle='#444';x.lineWidth=1.5;x.beginPath();x.moveTo(0,Y(0));x.lineTo(W-pad,Y(0));x.stroke();
+  /* profit/loss fill */
+  for(let i=1;i<xs.length;i++){const y0=ys[i-1],y1=ys[i];
+    x.fillStyle=(y0+y1)/2>=0?'rgba(0,217,100,.18)':'rgba(255,51,68,.18)';
+    x.beginPath();x.moveTo(X(i-1),Y(0));x.lineTo(X(i-1),Y(y0));x.lineTo(X(i),Y(y1));x.lineTo(X(i),Y(0));x.closePath();x.fill();}
+  /* payoff line */
+  x.strokeStyle='#00e5ff';x.lineWidth=3;x.beginPath();xs.forEach((_,i)=>i?x.lineTo(X(i),Y(ys[i])):x.moveTo(X(i),Y(ys[i])));x.stroke();
+  /* spot marker */
+  const si=Math.round((S-lo)/(hi-lo)*N);x.strokeStyle='#ffe066';x.setLineDash([5,4]);x.lineWidth=1.5;
+  x.beginPath();x.moveTo(X(si),20);x.lineTo(X(si),H-30);x.stroke();x.setLineDash([]);
+  x.fillStyle='#ffe066';x.fillText('SPOT '+fmt(S,0),X(si)+4,34);
+  /* breakeven markers */
+  x.fillStyle='#fff';bes.forEach(b=>{const bi=(b-lo)/(hi-lo)*(W-pad-10)+10;x.beginPath();x.arc(bi,Y(0),5,0,7);x.fill();});
+  x.fillStyle='#7a7468';x.fillText(fmt(lo,0),10,H-10);x.fillText(fmt(hi,0),W-pad-60,H-10);
+}
+
+/* ============================================================
+   VAR — portfolio risk lab : VaR + Monte Carlo
+   ============================================================ */
+let varConf=95, varHorizon=21, varSims=2000;
+function gauss(){let u=0,v=0;while(u===0)u=Math.random();while(v===0)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function portReturns(){
+  /* weighted daily returns series capturing co-movement via shared 180-bar histories */
+  const rows=PORTF.map(p=>({...p,L:px(p.s),cv:p.q*px(p.s).px}));
+  const cur=rows.reduce((a,r)=>a+r.cv,0);
+  const hists=rows.map(r=>genHist(r.s));
+  const bars=Math.min(...hists.map(h=>h.length));
+  const ser=[];
+  for(let i=1;i<bars;i++){let rp=0;rows.forEach((r,j)=>{const h=hists[j];rp+=(r.cv/cur)*(h[i].c/h[i-1].c-1)});ser.push(rp)}
+  return{ser,cur,rows};
+}
+function renderVAR(){
+  const{ser,cur,rows}=portReturns();
+  const n=ser.length;
+  const mu=ser.reduce((a,b)=>a+b,0)/n;
+  const sd=Math.sqrt(ser.reduce((a,b)=>a+(b-mu)**2,0)/n);
+  const z=varConf===99?2.326:varConf===95?1.645:1.282;
+  /* 1-day VaR */
+  const paramVaR1=(z*sd-mu)*cur;
+  const sorted=[...ser].sort((a,b)=>a-b);
+  const qi=Math.floor((1-varConf/100)*n);
+  const histVaR1=-sorted[qi]*cur;
+  const cvar1=-(sorted.slice(0,Math.max(1,qi)).reduce((a,b)=>a+b,0)/Math.max(1,qi))*cur;
+  /* horizon scaling (sqrt-time) */
+  const paramVaRH=paramVaR1*Math.sqrt(varHorizon);
+  /* Monte Carlo over horizon */
+  const terminal=[];
+  for(let s=0;s<varSims;s++){let g=1;for(let d=0;d<varHorizon;d++){g*=(1+mu+sd*gauss())}terminal.push((g-1))}
+  terminal.sort((a,b)=>a-b);
+  const mcVaR=-terminal[Math.floor((1-varConf/100)*varSims)]*cur;
+  const mcMed=terminal[Math.floor(0.5*varSims)]*cur;
+  const mcP05=terminal[Math.floor(0.05*varSims)]*cur, mcP95=terminal[Math.floor(0.95*varSims)]*cur;
+  const probLoss=terminal.filter(t=>t<0).length/varSims*100;
+  const annVol=sd*Math.sqrt(252)*100;
+  document.getElementById('v-VAR').innerHTML=`
+  <div class="vhead"><h2>PORTFOLIO RISK LAB — VaR &amp; MONTE CARLO</h2><span class="sub">PORT holdings · ${n}-bar returns · ${fmtI(varSims)} simulations</span><span class="mn">VAR &lt;GO&gt;</span></div>
+  <div class="subtabs">
+   ${[90,95,99].map(c=>`<div class="subtab ${c===varConf?'on':''}" onclick="varConf=${c};renderVAR()">${c}% CONF</div>`).join('')}
+   <span style="width:14px"></span>
+   ${[[5,'1W'],[21,'1M'],[63,'3M']].map(([h,l])=>`<div class="subtab ${h===varHorizon?'on':''}" onclick="varHorizon=${h};renderVAR()">${l} (${h}d)</div>`).join('')}
+  </div>
+  <div class="statgrid" style="margin-bottom:8px">
+   <div class="stat"><div class="l">PORTFOLIO VALUE</div><div class="v">₹${fmt(cur,0)}</div></div>
+   <div class="stat"><div class="l">ANN. VOLATILITY</div><div class="v">${fmt(annVol,1)}%</div></div>
+   <div class="stat"><div class="l">1-DAY VaR (${varConf}%) HIST</div><div class="v dn">−₹${fmt(histVaR1,0)}</div></div>
+   <div class="stat"><div class="l">1-DAY VaR PARAM</div><div class="v dn">−₹${fmt(paramVaR1,0)}</div></div>
+   <div class="stat"><div class="l">1-DAY CVaR / ES</div><div class="v dn">−₹${fmt(cvar1,0)}</div></div>
+   <div class="stat"><div class="l">${varHorizon}D VaR (param √t)</div><div class="v dn">−₹${fmt(paramVaRH,0)}</div></div>
+   <div class="stat"><div class="l">${varHorizon}D VaR (Monte Carlo)</div><div class="v dn">−₹${fmt(mcVaR,0)}</div></div>
+   <div class="stat"><div class="l">PROB. OF LOSS (${varHorizon}D)</div><div class="v ${probLoss>50?'dn':'fl'}">${fmt(probLoss,1)}%</div></div>
+  </div>
+  <div class="grid2" style="grid-template-columns:1.4fr 1fr">
+   <div class="panel"><div class="ptitle">MONTE CARLO — ${varHorizon}-DAY P&amp;L DISTRIBUTION</div>
+    <canvas id="cv-var" height="300"></canvas>
+    <div style="margin-top:6px;font-size:11px;line-height:1.7;color:var(--dim)">
+     Median outcome ${mcMed>=0?'<b class="up">+₹'+fmt(mcMed,0)+'</b>':'<b class="dn">−₹'+fmt(-mcMed,0)+'</b>'} ·
+     5th–95th pctile: <span class="dn">${fmt(mcP05/cur*100,1)}%</span> to <span class="up">+${fmt(mcP95/cur*100,1)}%</span>.
+     Red line = ${varConf}% VaR cutoff.</div></div>
+   <div class="panel"><div class="ptitle">RISK CONTRIBUTION BY HOLDING</div>
+    <table><tr><th>SYM</th><th>WEIGHT</th><th>β</th><th>σ-CONTRIB</th></tr>
+    ${rows.map(r=>{const w=r.cv/cur;const m=STOCKS[r.s];
+      const h=genHist(r.s);const rr=h.slice(1).map((b,i)=>Math.log(b.c/h[i].c));
+      const v=Math.sqrt(rr.reduce((a,x)=>a+x*x,0)/rr.length-(rr.reduce((a,x)=>a+x,0)/rr.length)**2)*Math.sqrt(252)*100;
+      return`<tr onclick="loadSec('${r.s}')"><td>${r.s}</td><td class="num">${fmt(w*100,1)}%</td><td class="num ${m.beta>1.1?'dn':'up'}">${fmt(m.beta,2)}</td><td class="num">${fmt(w*v,1)}%</td></tr>`}).join('')}
+    </table>
+    <div class="ptitle" style="margin-top:10px">INTERPRETATION</div>
+    <div style="font-size:11px;line-height:1.8;color:var(--dim)">
+     • ${varConf}% 1-day VaR ka matlab: 100 mein ~${100-varConf} din loss isse bada ho sakta hai.<br>
+     • CVaR (Expected Shortfall) = us tail mein average loss — VaR se hamesha bada.<br>
+     • Monte Carlo normal-returns assume karta hai; real markets fat-tailed — actual tail risk zyada.</div>
+   </div>
+  </div>`;
+  /* histogram */
+  const c=document.getElementById('cv-var'),x=c.getContext('2d');
+  const W=c.width=c.offsetWidth*2,H=c.height=600;c.style.height='300px';
+  const lo=terminal[0],hi=terminal[terminal.length-1],B=40,bins=new Array(B).fill(0);
+  terminal.forEach(t=>{let bi=Math.floor((t-lo)/(hi-lo)*B);bi=Math.max(0,Math.min(B-1,bi));bins[bi]++});
+  const bmax=Math.max(...bins),pad=10;
+  const bw=(W-2*pad)/B;
+  bins.forEach((v,i)=>{const mid=lo+(hi-lo)*(i+0.5)/B;
+    x.fillStyle=mid>=0?'rgba(0,217,100,.55)':'rgba(255,51,68,.55)';
+    const bh=v/bmax*(H-50);x.fillRect(pad+i*bw,H-30-bh,bw-1,bh)});
+  /* zero & VaR lines */
+  const xPix=t=>pad+(t-lo)/(hi-lo)*(W-2*pad);
+  x.strokeStyle='#ffe066';x.lineWidth=2;x.setLineDash([5,4]);x.beginPath();x.moveTo(xPix(0),10);x.lineTo(xPix(0),H-30);x.stroke();
+  const vcut=-mcVaR/cur;x.strokeStyle='#ff3344';x.beginPath();x.moveTo(xPix(vcut),10);x.lineTo(xPix(vcut),H-30);x.stroke();x.setLineDash([]);
+  x.fillStyle='#7a7468';x.font='15px IBM Plex Mono';
+  x.fillText(fmt(lo*100,1)+'%',pad,H-10);x.fillText('+'+fmt(hi*100,1)+'%',W-90,H-10);
+  x.fillStyle='#ff3344';x.fillText('VaR '+fmt(vcut*100,1)+'%',xPix(vcut)+4,24);
+}
+
+/* ============================================================
+   SEAS — seasonality + market breadth
+   ============================================================ */
+const MONTHS=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+function renderSEAS(){
+  /* monthly seasonality grid for NIFTY-like index, seeded */
+  const years=[2019,2020,2021,2022,2023,2024,2025];
+  rngSeed=778899;
+  const grid=years.map(y=>MONTHS.map(()=>(srand()-0.46)*9));
+  const colAvg=MONTHS.map((_,m)=>grid.reduce((a,r)=>a+r[m],0)/years.length);
+  const cell=v=>{const a=Math.min(Math.abs(v)/6,1);const bg=v>=0?`rgba(0,160,70,${0.15+a*0.7})`:`rgba(200,30,45,${0.15+a*0.7})`;
+    return `<td style="background:${bg};color:#fff;text-align:center;cursor:default">${sgn(v,1)}</td>`};
+  const seasTable=`<table style="font-size:10.5px"><tr><th>YEAR</th>${MONTHS.map(m=>`<th style="text-align:center">${m}</th>`).join('')}</tr>
+   ${years.map((y,i)=>`<tr><td style="cursor:default;color:var(--cyan)">${y}</td>${grid[i].map(cell).join('')}</tr>`).join('')}
+   <tr style="border-top:1px solid var(--amber-dim)"><td style="cursor:default;color:var(--yellow)">AVG</td>${colAvg.map(v=>`<td class="num ${cls(v)}" style="text-align:center;cursor:default">${sgn(v,1)}</td>`).join('')}</tr></table>`;
+  const bestM=MONTHS[colAvg.indexOf(Math.max(...colAvg))], worstM=MONTHS[colAvg.indexOf(Math.min(...colAvg))];
+  /* advance-decline line over 180 bars */
+  const syms=Object.keys(STOCKS), hists=syms.map(s=>genHist(s)), bars=Math.min(...hists.map(h=>h.length));
+  const adl=[];let cum=0;
+  for(let i=1;i<bars;i++){let adv=0,dec=0;hists.forEach(h=>{if(h[i].c>=h[i-1].c)adv++;else dec++});cum+=adv-dec;adl.push(cum)}
+  /* 52w hi/lo breadth */
+  let nearHi=0,nearLo=0;
+  syms.forEach((s,j)=>{const h=hists[j];const hi=Math.max(...h.map(b=>b.h)),lo=Math.min(...h.map(b=>b.l)),c=px(s).px;
+    if((hi-c)/hi<0.05)nearHi++;if((c-lo)/lo<0.05)nearLo++});
+  /* sector rotation : relative strength vs momentum */
+  const secs={};syms.forEach((s,j)=>{const h=hists[j];const m=STOCKS[s].sec;
+    const rs=h[h.length-1].c/h[0].c-1;const half=Math.floor(h.length/2);
+    const mom=(h[h.length-1].c/h[half].c-1)-(h[half].c/h[0].c-1);
+    (secs[m]=secs[m]||[]).push({rs,mom})});
+  const secPts=Object.entries(secs).map(([k,arr])=>({k,rs:arr.reduce((a,b)=>a+b.rs,0)/arr.length*100,mom:arr.reduce((a,b)=>a+b.mom,0)/arr.length*100}));
+  document.getElementById('v-SEAS').innerHTML=`
+  <div class="vhead"><h2>SEASONALITY &amp; MARKET BREADTH</h2><span class="sub">Monthly returns · A/D line · sector rotation</span><span class="mn">SEAS &lt;GO&gt;</span></div>
+  <div class="panel"><div class="ptitle">NIFTY MONTHLY RETURNS HEATMAP (%)<span class="r">best ${bestM} · worst ${worstM}</span></div>
+   <div style="overflow-x:auto">${seasTable}</div></div>
+  <div class="grid2" style="margin-top:8px">
+   <div class="panel"><div class="ptitle">ADVANCE / DECLINE LINE<span class="r">cumulative breadth</span></div>
+    <canvas id="cv-adl" height="180"></canvas>
+    <div class="statgrid" style="margin-top:8px">
+     <div class="stat"><div class="l">NEAR 52W HIGH (≤5%)</div><div class="v up">${nearHi}</div></div>
+     <div class="stat"><div class="l">NEAR 52W LOW (≤5%)</div><div class="v dn">${nearLo}</div></div>
+     <div class="stat"><div class="l">NET A/D</div><div class="v ${cls(adl[adl.length-1])}">${sgn(adl[adl.length-1],0)}</div></div>
+    </div></div>
+   <div class="panel"><div class="ptitle">SECTOR ROTATION (RRG-STYLE)</div>
+    <canvas id="cv-rrg" height="240"></canvas>
+    <div style="margin-top:6px;font-size:10.5px;line-height:1.7;color:var(--dim)">
+     X = relative strength (180-bar return %) · Y = momentum (2nd-half vs 1st-half).<br>
+     ↗ top-right = <b class="up">LEADING</b> · ↘ bottom-right = WEAKENING · ↙ = <b class="dn">LAGGING</b> · ↖ = IMPROVING.</div></div>
+  </div>`;
+  /* A/D line */
+  const c1=document.getElementById('cv-adl'),x1=c1.getContext('2d');
+  const w1=c1.width=c1.offsetWidth*2,h1=c1.height=360;c1.style.height='180px';
+  const amin=Math.min(...adl),amax=Math.max(...adl);
+  const AY=v=>15+(amax-v)/((amax-amin)||1)*(h1-40);
+  x1.strokeStyle='#1c1a16';x1.beginPath();x1.moveTo(0,AY(0));x1.lineTo(w1,AY(0));x1.stroke();
+  x1.strokeStyle='#00e5ff';x1.lineWidth=2.5;x1.beginPath();
+  adl.forEach((v,i)=>{const X=10+i*(w1-20)/(adl.length-1);i?x1.lineTo(X,AY(v)):x1.moveTo(X,AY(v))});x1.stroke();
+  /* RRG scatter */
+  const c2=document.getElementById('cv-rrg'),x2=c2.getContext('2d');
+  const w2=c2.width=c2.offsetWidth*2,h2=c2.height=480;c2.style.height='240px';
+  const rsMax=Math.max(...secPts.map(p=>Math.abs(p.rs)),5),momMax=Math.max(...secPts.map(p=>Math.abs(p.mom)),5);
+  const RX=v=>w2/2+v/rsMax*(w2/2-40),RY=v=>h2/2-v/momMax*(h2/2-30);
+  x2.strokeStyle='#333';x2.lineWidth=1;x2.beginPath();x2.moveTo(w2/2,0);x2.lineTo(w2/2,h2);x2.moveTo(0,h2/2);x2.lineTo(w2,h2/2);x2.stroke();
+  x2.font='15px IBM Plex Mono';
+  secPts.forEach(p=>{const X=RX(p.rs),Y=RY(p.mom);const lead=p.rs>=0&&p.mom>=0;
+    x2.fillStyle=p.rs>=0&&p.mom>=0?'#00d964':p.rs<0&&p.mom<0?'#ff3344':'#ffe066';
+    x2.beginPath();x2.arc(X,Y,6,0,7);x2.fill();
+    x2.fillStyle='#cfc9bd';x2.fillText(p.k,X+9,Y+4)});
+  x2.fillStyle='#7a7468';x2.fillText('STRENGTH →',w2-150,h2/2-8);x2.fillText('MOMENTUM ↑',w2/2+8,18);
+}
+
+/* ============================================================
+   ROUTER + COMMAND LINE
+   ============================================================ */
+const RENDER={WEI:renderWEI,MOST:renderMOST,GP:renderGP,DES:renderDES,FA:renderFA,OMON:renderOMON,FUT:renderFUT,EQS:renderEQS,HEAT:renderHEAT,FX:renderFX,TOP:renderTOP,HELP:renderHELP,CALC:renderCALC,PORT:renderPORT,ANR:renderANR,RV:renderRV,WB:renderWB,CORR:renderCORR,WL:renderWL,AI:renderAI,TRADE:renderTRADE,BT:renderBT,STRAT:renderSTRAT,VAR:renderVAR,SEAS:renderSEAS};
+const ALIAS={FORM:'CALC',FORMULA:'CALC',FORMULAS:'CALC',ICAI:'CALC',SFM:'CALC',FM:'CALC',PRTU:'PORT',PORTFOLIO:'PORT',BONDS:'WB',BOND:'WB',YIELD:'WB',NEWS:'TOP',CHART:'GP',OPTIONS:'OMON',OPTION:'OMON',SCREEN:'EQS',SCREENER:'EQS',WATCH:'WL',WATCHLIST:'WL',MAP:'HEAT',TARGET:'ANR',CMDTY:'FX',CRYPTO:'FX',CHAT:'AI',ANALYST:'AI',MSG:'AI',ORDER:'TRADE',BUY:'TRADE',SELL:'TRADE',PAPER:'TRADE',MARGIN:'TRADE',BACKTEST:'BT',STRATEGY:'STRAT',PAYOFF:'STRAT',BUILDER:'STRAT',OSB:'STRAT',VAR:'VAR',RISK:'VAR',MONTECARLO:'VAR',MC:'VAR',SEASON:'SEAS',SEASONALITY:'SEAS',BREADTH:'SEAS',RRG:'SEAS',ADL:'SEAS'};
+function show(view){
+  CURVIEW=view;
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+  document.getElementById('v-'+view).classList.add('on');
+  document.querySelectorAll('.fkey').forEach(f=>f.classList.toggle('active',f.dataset.v===view));
+  RENDER[view]();
+}
+function loadSec(sym){
+  CURSYM=sym;
+  if(STOCKS[sym]&&(INDICES[omonUL]||1))/*noop*/;
+  if(INDICES[sym]&&['NIFTY','BANKNIFTY','FINNIFTY','SENSEX'].includes(sym))omonUL=sym;
+  if(STOCKS[sym]&&['RELIANCE','HDFCBANK','TCS','SBIN','TATAMOTORS'].includes(sym))omonUL=sym;
+  show(STOCKS[sym]||INDICES[sym]?'GP':'GP');
+}
+function execText(t){document.getElementById('cmd').value=t;runCmd()}
+function runCmd(){
+  const inp=document.getElementById('cmd');
+  const t=inp.value.trim().toUpperCase(); if(!t)return;
+  const parts=t.split(/\s+/);
+  let sym=null,fn=null;
+  for(const p0 of parts){
+    const p=ALIAS[p0]||p0;
+    if(RENDER[p])fn=p;
+    else if(STOCKS[p]||INDICES[p]||FXC[p])sym=p;
+  }
+  if(sym){CURSYM=sym; if((INDICES[sym]||STOCKS[sym])&&['NIFTY','BANKNIFTY','FINNIFTY','SENSEX','RELIANCE','HDFCBANK','TCS','SBIN','TATAMOTORS'].includes(sym))omonUL=sym}
+  if(fn){show(fn)}
+  else if(sym){show('GP')}
+  else{
+    inp.style.borderColor='var(--red)';
+    inp.value=''; inp.placeholder=`"${t}" not recognized — try HELP <GO>`;
+    setTimeout(()=>{inp.placeholder='Type mnemonic — e.g. RELIANCE GP, OMON, WEI, EQS, TOP — then <GO>'},2500);
+    return;
+  }
+  inp.value='';
+}
+document.getElementById('cmd').addEventListener('keydown',e=>{if(e.key==='Enter')runCmd()});
+document.querySelectorAll('.fkey').forEach(f=>f.onclick=()=>show(f.dataset.v));
+document.addEventListener('keydown',e=>{
+  if(e.key.startsWith('F')&&e.key.length<=3){
+    const map={F1:'HELP',F2:'WEI',F3:'MOST',F4:'GP',F5:'DES',F6:'FA',F7:'OMON',F8:'FUT',F9:'EQS',F10:'HEAT',F11:'FX',F12:'TOP'};
+    if(map[e.key]){e.preventDefault();show(map[e.key])}
+  }
+  if(e.key==='/'&&document.activeElement.id!=='cmd'){e.preventDefault();document.getElementById('cmd').focus()}
+});
+
+/* ---------- tape + status + clock ---------- */
+function renderTape(){
+  const keys=['NIFTY','SENSEX','BANKNIFTY','GIFT','USDINR','GOLD','CRUDE','BTCUSD',...Object.keys(STOCKS).slice(0,14)];
+  const html=keys.map(k=>{const L=px(k);
+    return `<span class="tk"><span class="s">${k}</span> <span class="${cls(L.chg)}">${fmt(L.px,FXC[k]?FXC[k].d:2)} ${arrow(L.chg)}${sgn(L.chgp)}%</span></span>`}).join('');
+  document.getElementById('tapeinner').innerHTML=html+html;
+}
+function renderStatus(){
+  const f=(id,k,label)=>{const L=px(k);
+    document.getElementById(id).innerHTML=`<b>${label}</b> <span class="${cls(L.chg)}">${fmt(L.px)} ${sgn(L.chgp)}%</span>`};
+  f('sb-nifty','NIFTY','NIFTY');f('sb-sensex','SENSEX','SENSEX');f('sb-usdinr','USDINR','USD/INR');
+  document.getElementById('sb-vix').innerHTML=`<b>INDIA VIX</b> <span class="${cls(VIX.chg)}">${fmt(VIX.px)}</span>`;
+}
+function clock(){
+  const d=new Date();
+  document.getElementById('clock').textContent=d.toLocaleTimeString('en-IN',{hour12:false})+' IST';
+  const h=d.getHours()+d.getMinutes()/60;
+  const open=h>=9.25&&h<15.5&&d.getDay()>0&&d.getDay()<6;
+  const ms=document.getElementById('mktstatus');
+  ms.textContent=open?'● NSE OPEN':'● NSE CLOSED';
+  ms.classList.toggle('closed',!open);
+}
+
+/* ---------- boot ---------- */
+initLive();
+for(let i=0;i<8;i++)pushNews(false);
+show('WEI'); renderTape(); renderStatus(); clock();
+setInterval(()=>{tick();renderStatus();clock();trCheckPending();
+  if(CURVIEW==='TRADE'&&!(document.activeElement&&document.activeElement.tagName!=='BODY'&&document.getElementById('v-TRADE').contains(document.activeElement))){
+    /* refresh only stats + positions text lightly by full render when idle */
+    renderTRADE();
+  }
+  if(CURVIEW==='WEI')renderWEI();
+  if(CURVIEW==='MOST')renderMOST();
+  if(CURVIEW==='HEAT')renderHEAT();
+  if(CURVIEW==='FX')renderFX();
+  if(CURVIEW==='PORT')renderPORT();
+  if(CURVIEW==='STRAT'&&!(document.activeElement&&document.activeElement.tagName!=='BODY'&&document.getElementById('v-STRAT').contains(document.activeElement)))renderSTRAT();
+  if(CURVIEW==='WL'&&!(document.activeElement&&document.activeElement.tagName==='INPUT'&&document.getElementById('v-WL').contains(document.activeElement)))renderWL();
+  if(CURVIEW==='GP'){const L=px(CURSYM);const el=document.querySelector('#v-GP .bigpx');
+    if(el){el.textContent=fmt(L.px);el.className='bigpx '+cls(L.chg);
+      const cb=document.querySelector('#v-GP .chgbox');cb.textContent=`${arrow(L.chg)} ${sgn(L.chg)} (${sgn(L.chgp)}%)`;cb.className='chgbox '+cls(L.chg);
+      HIST[CURSYM][HIST[CURSYM].length-1].c=L.px;drawChart()}}
+},1500);
+setInterval(renderTape,12000);
+setInterval(()=>{pushNews(Math.random()<0.3);if(CURVIEW==='TOP')renderTOP()},9000);
+</script>
+</body>
+</html>
